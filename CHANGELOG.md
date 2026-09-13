@@ -2,6 +2,73 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Fixed
+
+- **A `#[Response]` attribute that only described a status erased the body the
+  `@response` docblock had given it.** The attribute replaced the response of
+  that status wholesale, so `#[Response(status: 200, description: 'Refused
+  when...')]` over `@response array{...}` produced a 200 with no shape, on
+  every endpoint that documented its refusals that way. An attribute now
+  replaces the body only when it names a type or an example, and keeps it
+  when it carries a description alone. `mediaType` is honoured, and a JSON
+  body already documented is kept over a binary one arriving after it.
+
+- **An unnumbered `@response` on a POST was filed under 201.** Laravel answers
+  a returned array with 200 whatever the verb; the shape landed under a
+  status the action never sends, beside a bare 200. It is 200 now, and 201 is
+  reported when an action returns it.
+
+- **A shape that extends another documented only what it added.**
+  `TypeReader::readClass()` reads the parent first, then the traits, then
+  the class. Class shapes are titled after the class (or a `#[SchemaName]`
+  attribute, read by name), so they are defined once under `components`
+  and referenced, and a property's `@example` is read instead of an example
+  invented from its name.
+
+- **The other members of a `array{...}|ApiError` union were dropped.** The
+  schema still reads as its first member everywhere a consumer has no notion
+  of a union, and the OpenAPI document says `oneOf` with the titled members.
+
+- **A rule whose value is a method call (`'nuis' => $this->nuisRules()`) was
+  read as nothing**, and the field vanished. The request's own methods are
+  followed, `self::`, `static::` and `parent::` included.
+
+- **Headings inside a description became sections of the page.** They now sit
+  under the heading that quotes the prose, in Markdown, llms.txt and HTML.
+
+- **A group carried its version in every versioned API** (`Exports (v1)` when
+  only v1 has Exports). `ApiSpec::groupTitle()` qualifies a name only where
+  two versions share it; `Group::displayName()` keeps the always-qualified
+  form.
+
+- **The index opened with the newest version's groups** even when `current`
+  pinned an older one; the current version's groups come first. A version
+  newer than the current one is "preview", not "previous", and
+  `versions.status` can name it anything.
+
+- **`base_url` (APP_URL, so localhost on a laptop) was printed on every page
+  that named a base URL and first in the OpenAPI servers.** When servers are
+  configured they are what the pages and the document show.
+
+- Slugs are transliterated first: `Klientët` used to anchor as `klient-t`.
+
+### Added
+
+- **A 401 on every authenticated endpoint** that does not document one, with
+  Laravel's `{"message": "Unauthenticated."}` as the example.
+  `responses.unauthenticated` carries the body, or `false` to leave it out.
+
+- **`ui.labels`**: the words the generated pages put around the
+  documentation ("Responses", "Example request", the separator between a
+  status and its meaning) for a site written in another language. The
+  defaults are the English the package always had.
+
+- **`description` may name a Markdown file**, so the landing text of the
+  OpenAPI document and the site is written once; a page's front matter is
+  dropped.
+
 ## 0.7.1 — 2026-09-10
 
 ### Added

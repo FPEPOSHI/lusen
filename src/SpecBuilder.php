@@ -215,7 +215,14 @@ final readonly class SpecBuilder
 
         $contents = file_get_contents($path);
 
-        return $contents === false ? null : (trim($contents) ?: null);
+        if ($contents === false) {
+            return null;
+        }
+
+        // A page carries front matter for the site; the landing text does not.
+        $contents = preg_replace('/\A---\R.*?\R---\R/s', '', $contents) ?? $contents;
+
+        return trim($contents) ?: null;
     }
 
     /**
