@@ -187,6 +187,33 @@ it('heads each run of sidebar groups with its version and standing', function ()
         ->toMatch('/<span[^>]*>\s*v1 \(deprecated\)\s*<\/span>/');
 });
 
+it('puts a version switcher above the sidebar groups', function (): void {
+    $html = versionedHtml('v1.users.index');
+
+    // Bound to the page: a v1 page starts the sidebar scoped to v1, whatever
+    // the reader last chose somewhere else.
+    expect($html)->toContain('data-lusen-version-switch="page"')
+        ->toContain('<option value="v1" data-href="" selected>')
+        // Choosing v2 goes to v2's edition of this very operation.
+        ->toContain('<option value="v2" data-href="/docs/endpoints/v2-users-index.html"')
+        // The script needs to know which groups belong to which version.
+        ->toContain('<li data-lusen-group data-version="v1">');
+});
+
+it('hides the switcher until the script can scope anything', function (): void {
+    // With JavaScript off the sidebar keeps every version under a heading
+    // each, which is the whole API in one document. A select that filters
+    // nothing would be a dead control beside a list that already works.
+    expect(versionedHtml('v1.users.index'))
+        ->toMatch('/data-lusen-version-switch="page" hidden/');
+});
+
+it('offers no version switcher to an API with one version', function (): void {
+    config()->set('lusen.routes.exclude', ['api/v2/*']);
+
+    expect(versionedHtml('v1.users.index'))->not->toContain('data-lusen-version-switch');
+});
+
 it('keeps the heading outline intact on a versioned page', function (): void {
     preg_match_all('/<h([1-6])/', versionedHtml('v1.users.index'), $matches);
 

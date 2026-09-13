@@ -562,6 +562,98 @@
         select.hidden = false;
     }
 
+    /* ------------------------------------------------------------- versions */
+
+    /*
+     | Which version of the API the sidebar shows.
+     |
+     | The markup carries every version's groups under a heading each, which is
+     | what a crawler and a reader without JavaScript get: the whole API in one
+     | document. For somebody integrating against one version it is twice the
+     | list, so this scopes it to theirs.
+     |
+     | Scoping alone would leave the sidebar saying v2 over a v1 page, so
+     | choosing also goes to that version of whatever is open - the href was
+     | worked out at build time by VersionSwitch, which pairs the two editions
+     | of an operation the way supersession does. A prose page belongs to no
+     | version and carries no href; there the choice only scopes.
+     |
+     | The open page wins over the remembered choice for the same reason: what
+     | the reader is looking at is a fact, and the preference is a guess.
+     */
+    var VERSION_KEY = 'lusen-version';
+
+    function storedVersion() {
+        try {
+            return localStorage.getItem(VERSION_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function rememberVersion(name) {
+        try {
+            localStorage.setItem(VERSION_KEY, name);
+        } catch (e) {}
+    }
+
+    function scopeVersions(version) {
+        document.querySelectorAll('[data-lusen-group]').forEach(function (group) {
+            // A group belonging to no version belongs to all of them.
+            var owner = group.getAttribute('data-version');
+
+            group.hidden = !!(owner && version && owner !== version);
+        });
+
+        // The select says which version this is, so the headings under it
+        // would say it again, once per version.
+        document.querySelectorAll('[data-lusen-version-heading]').forEach(function (heading) {
+            heading.hidden = true;
+        });
+    }
+
+    function initVersions() {
+        var wrap = document.querySelector('[data-lusen-version-switch]');
+
+        if (!wrap) return;
+
+        var select = wrap.querySelector('[data-lusen-version]');
+
+        if (!select) return;
+
+        var chosen = select.value;
+
+        if (wrap.getAttribute('data-lusen-version-switch') === 'page') {
+            rememberVersion(chosen);
+        } else {
+            var remembered = storedVersion();
+
+            for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === remembered) {
+                    select.value = remembered;
+                    chosen = remembered;
+                    break;
+                }
+            }
+        }
+
+        scopeVersions(chosen);
+        wrap.hidden = false;
+
+        select.addEventListener('change', function () {
+            var option = select.options[select.selectedIndex];
+            var href = option ? option.getAttribute('data-href') : '';
+
+            rememberVersion(select.value);
+
+            // Scoped before leaving, because at runtime the destination is an
+            // anchor on this page and nothing reloads.
+            scopeVersions(select.value);
+
+            if (href) window.location.href = href;
+        });
+    }
+
     /* -------------------------------------------------------------- try it */
 
     /*
@@ -1372,6 +1464,7 @@
         initTryIt();
         initAuth();
         initServers();
+        initVersions();
         initTheme();
         initSidebar();
         initBanner();

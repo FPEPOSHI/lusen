@@ -87,6 +87,34 @@
             </li>
         @endforeach
 
+        {{-- Which version of the API the sidebar is showing.
+
+             Two versions in one sidebar is the whole API in one document,
+             which is what a crawler and a reader without JavaScript should
+             get - and twice the list for somebody integrating against one of
+             them. This scopes it to the version they are reading, and because
+             scoping alone would leave the sidebar saying `v2` over a `v1`
+             page, choosing also goes to that version of what is open:
+             VersionSwitch pairs the two editions of an operation the same way
+             supersession does.
+
+             Hidden until the script can do any of that. Without it the
+             headings below still say which half is which. --}}
+        @php($versionSwitch = \Lusen\Support\VersionSwitch::for($spec, $links, $current ?? null))
+
+        @if ($versionSwitch->options !== [])
+            <li class="border-t border-slate-200 pt-4 dark:border-slate-800"
+                data-lusen-version-switch="{{ $versionSwitch->bound ? 'page' : 'free' }}" hidden>
+                <label class="sr-only" for="lusen-version">{{ \Lusen\Support\Labels::get('api_version') }}</label>
+                <select id="lusen-version" data-lusen-version
+                        class="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:border-indigo-500 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                    @foreach ($versionSwitch->options as $versionOption)
+                        <option value="{{ $versionOption['name'] }}" data-href="{{ $versionOption['href'] }}" @selected($versionOption['selected'])>{{ $versionOption['label'] }}</option>
+                    @endforeach
+                </select>
+            </li>
+        @endif
+
         {{-- A version heading rather than "(v2)" on twenty group labels: the
              sidebar is scanned vertically, and one heading over eight groups
              reads faster than eight suffixes. Groups arrive newest version
@@ -96,14 +124,14 @@
         @foreach ($spec->groups as $group)
             @if ($spec->isVersioned() && $sidebarVersion !== $group->version)
                 @php($sidebarVersion = $group->version)
-                <li class="border-t border-slate-200 pt-4 dark:border-slate-800">
+                <li class="border-t border-slate-200 pt-4 dark:border-slate-800" data-lusen-version-heading>
                     <span class="font-mono text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
                         {{ $group->version === null ? 'Any version' : ($spec->apiVersion($group->version)?->label() ?? $group->version) }}
                     </span>
                 </li>
             @endif
 
-            <li>
+            <li data-lusen-group data-version="{{ $group->version }}">
                 <a href="{{ $links->group($group) }}"
                    @if (($current ?? null) === 'group:'.$group->slug()) aria-current="page" @endif
                    class="text-xs font-semibold uppercase tracking-wider hover:text-slate-900 dark:hover:text-white {{ ($current ?? null) === 'group:'.$group->slug() ? 'text-slate-900 dark:text-white' : 'text-slate-500' }}">
