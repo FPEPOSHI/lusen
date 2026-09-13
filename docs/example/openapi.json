@@ -7,7 +7,8 @@
     },
     "servers": [
         {
-            "url": "https://api.acme.example"
+            "url": "https://api.acme.example",
+            "description": "Production"
         },
         {
             "url": "https://sandbox.acme.example",
@@ -32,7 +33,7 @@
             "description": "The public product catalogue."
         },
         {
-            "name": "Webhooks (v2)",
+            "name": "Webhooks",
             "description": "Receive signed callbacks when things happen in your account."
         },
         {
@@ -1575,7 +1576,7 @@
                 "operationId": "v2.webhooks.index",
                 "summary": "List webhook endpoints",
                 "tags": [
-                    "Webhooks (v2)"
+                    "Webhooks"
                 ],
                 "responses": {
                     "200": {
@@ -1593,7 +1594,7 @@
                 "summary": "Register a webhook endpoint",
                 "description": "We POST a signed JSON payload to your URL for each subscribed event. Verify the `X-Acme-Signature` header before trusting a delivery.",
                 "tags": [
-                    "Webhooks (v2)"
+                    "Webhooks"
                 ],
                 "requestBody": {
                     "required": true,

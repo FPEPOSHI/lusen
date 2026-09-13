@@ -1138,7 +1138,7 @@
             ]
         },
         {
-            "name": "Webhooks (v2)",
+            "name": "Webhooks",
             "description": "Receive signed callbacks when things happen in your account.",
             "item": [
                 {

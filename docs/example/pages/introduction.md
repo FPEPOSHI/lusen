@@ -28,7 +28,7 @@ Everything you need to sell: customers, orders, refunds, the product catalogue a
 - **Customers (v2)** — Create and manage the people who place orders. (5 endpoints)
 - **Orders (v2)** — Place, read and refund orders. (4 endpoints)
 - **Products (v2)** — The public product catalogue. (2 endpoints)
-- **Webhooks (v2)** — Receive signed callbacks when things happen in your account. (2 endpoints)
+- **Webhooks** — Receive signed callbacks when things happen in your account. (2 endpoints)
 - **Authentication (v1)** — Unchanged in v2 apart from the path. (2 endpoints)
 - **Customers (v1)** — Reading and creating customers. Updating and deleting them arrived in v2. (3 endpoints)
 - **Orders (v1)** — Placing and reading orders. Refunds arrived in v2. (2 endpoints)

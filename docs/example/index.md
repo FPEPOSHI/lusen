@@ -64,7 +64,7 @@ The public product catalogue.
 - [GET /api/v2/products](/example/endpoints/v2-products-index.md) — List products
 - [GET /api/v2/products/{product}](/example/endpoints/v2-products-show.md) — Retrieve a product
 
-## [Webhooks (v2)](/example/groups/v2-webhooks.md)
+## [Webhooks](/example/groups/v2-webhooks.md)
 
 Receive signed callbacks when things happen in your account.
 

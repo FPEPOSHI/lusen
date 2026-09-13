@@ -1,11 +1,11 @@
 ---
-title: "Webhooks (v2)"
+title: "Webhooks"
 group: "Webhooks"
 api_version: "v2"
 canonical: "https://lusen.oda.al/example/groups/v2-webhooks.html"
 ---
 
-# Webhooks (v2)
+# Webhooks
 
 Part of the [Acme Commerce API](/example/index.html) documentation.
 

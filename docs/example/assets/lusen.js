@@ -562,6 +562,98 @@
         select.hidden = false;
     }
 
+    /* ------------------------------------------------------------- versions */
+
+    /*
+     | Which version of the API the sidebar shows.
+     |
+     | The markup carries every version's groups under a heading each, which is
+     | what a crawler and a reader without JavaScript get: the whole API in one
+     | document. For somebody integrating against one version it is twice the
+     | list, so this scopes it to theirs.
+     |
+     | Scoping alone would leave the sidebar saying v2 over a v1 page, so
+     | choosing also goes to that version of whatever is open - the href was
+     | worked out at build time by VersionSwitch, which pairs the two editions
+     | of an operation the way supersession does. A prose page belongs to no
+     | version and carries no href; there the choice only scopes.
+     |
+     | The open page wins over the remembered choice for the same reason: what
+     | the reader is looking at is a fact, and the preference is a guess.
+     */
+    var VERSION_KEY = 'lusen-version';
+
+    function storedVersion() {
+        try {
+            return localStorage.getItem(VERSION_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function rememberVersion(name) {
+        try {
+            localStorage.setItem(VERSION_KEY, name);
+        } catch (e) {}
+    }
+
+    function scopeVersions(version) {
+        document.querySelectorAll('[data-lusen-group]').forEach(function (group) {
+            // A group belonging to no version belongs to all of them.
+            var owner = group.getAttribute('data-version');
+
+            group.hidden = !!(owner && version && owner !== version);
+        });
+
+        // The select says which version this is, so the headings under it
+        // would say it again, once per version.
+        document.querySelectorAll('[data-lusen-version-heading]').forEach(function (heading) {
+            heading.hidden = true;
+        });
+    }
+
+    function initVersions() {
+        var wrap = document.querySelector('[data-lusen-version-switch]');
+
+        if (!wrap) return;
+
+        var select = wrap.querySelector('[data-lusen-version]');
+
+        if (!select) return;
+
+        var chosen = select.value;
+
+        if (wrap.getAttribute('data-lusen-version-switch') === 'page') {
+            rememberVersion(chosen);
+        } else {
+            var remembered = storedVersion();
+
+            for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === remembered) {
+                    select.value = remembered;
+                    chosen = remembered;
+                    break;
+                }
+            }
+        }
+
+        scopeVersions(chosen);
+        wrap.hidden = false;
+
+        select.addEventListener('change', function () {
+            var option = select.options[select.selectedIndex];
+            var href = option ? option.getAttribute('data-href') : '';
+
+            rememberVersion(select.value);
+
+            // Scoped before leaving, because at runtime the destination is an
+            // anchor on this page and nothing reloads.
+            scopeVersions(select.value);
+
+            if (href) window.location.href = href;
+        });
+    }
+
     /* -------------------------------------------------------------- try it */
 
     /*
@@ -756,417 +848,6 @@
         }
 
         panel.hidden = false;
-    }
-
-    /* -------------------------------------------------------------- search */
-
-    var index = null;
-    var loading = null;
-
-    function loadIndex(url) {
-        if (index) return Promise.resolve(index);
-        if (loading) return loading;
-
-        loading = fetch(url)
-            .then(function (response) {
-                if (!response.ok) throw new Error('unavailable');
-                return response.json();
-            })
-            .then(function (data) {
-                index = (data && data.items) || [];
-                return index;
-            });
-
-        return loading;
-    }
-
-    function score(item, terms) {
-        var title = item.title.toLowerCase();
-        var path = (item.path || '').toLowerCase();
-        var text = (item.text || '').toLowerCase();
-        var total = 0;
-
-        for (var i = 0; i < terms.length; i++) {
-            var term = terms[i];
-
-            if (title.indexOf(term) === 0) total += 10;
-            else if (title.indexOf(term) !== -1) total += 6;
-            else if (path.indexOf(term) !== -1) total += 4;
-            else if (text.indexOf(term) !== -1) total += 1;
-            else return 0; // every term must match somewhere
-        }
-
-        return total;
-    }
-
-    function search(terms) {
-        return index
-            .map(function (item) { return { item: item, score: score(item, terms) }; })
-            .filter(function (hit) { return hit.score > 0; })
-            .sort(function (a, b) { return b.score - a.score; })
-            .slice(0, 10)
-            .map(function (hit) { return hit.item; });
-    }
-
-    function initSearch() {
-        var form = document.querySelector('[data-lusen-search]');
-        var url = window.lusenSearchIndex;
-
-        if (!form || !url || !window.fetch) return;
-
-        var input = form.querySelector('input');
-        var list = form.querySelector('.lusen-search-results');
-        var empty = form.querySelector('.lusen-search-empty');
-        var hint = form.querySelector('[data-lusen-search-hint]');
-        var options = [];
-        var active = -1;
-
-        function highlight(next) {
-            if (options.length === 0) return;
-
-            // Wraps, so holding one arrow key cycles instead of dead-ending.
-            active = (next + options.length) % options.length;
-
-            options.forEach(function (option, position) {
-                var on = position === active;
-                option.classList.toggle('is-active', on);
-                option.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-
-            input.setAttribute('aria-activedescendant', options[active].id);
-            options[active].scrollIntoView({ block: 'nearest' });
-        }
-
-        function close() {
-            list.hidden = true;
-            empty.hidden = true;
-            options = [];
-            active = -1;
-            input.setAttribute('aria-expanded', 'false');
-            input.removeAttribute('aria-activedescendant');
-        }
-
-        function render(results) {
-            list.textContent = '';
-            options = [];
-            active = -1;
-            input.removeAttribute('aria-activedescendant');
-
-            results.forEach(function (item, position) {
-                var li = document.createElement('li');
-                var a = document.createElement('a');
-
-                li.setAttribute('role', 'presentation');
-
-                a.href = item.url;
-                a.className = 'lusen-search-hit';
-                a.id = 'lusen-search-option-' + position;
-                a.setAttribute('role', 'option');
-                a.setAttribute('aria-selected', 'false');
-
-                if (item.method) {
-                    var badge = document.createElement('span');
-                    badge.className = 'lusen-search-method';
-                    badge.textContent = item.method;
-                    a.appendChild(badge);
-                }
-
-                var label = document.createElement('span');
-                label.className = 'lusen-search-title';
-                label.textContent = item.title;
-                a.appendChild(label);
-
-                if (item.context) {
-                    var context = document.createElement('span');
-                    context.className = 'lusen-search-context';
-                    context.textContent = item.context;
-                    a.appendChild(context);
-                }
-
-                li.appendChild(a);
-                list.appendChild(li);
-                options.push(a);
-            });
-
-            list.hidden = results.length === 0;
-            empty.hidden = results.length !== 0;
-            input.setAttribute('aria-expanded', results.length === 0 ? 'false' : 'true');
-        }
-
-        form.addEventListener('submit', function (event) {
-            event.preventDefault();
-
-            // Enter with nothing highlighted takes the best match, which is
-            // what someone who typed and hit return meant.
-            if (options.length > 0) options[active === -1 ? 0 : active].click();
-        });
-
-        input.addEventListener('input', function () {
-            var query = input.value.trim().toLowerCase();
-
-            if (query.length < 2) {
-                close();
-                return;
-            }
-
-            loadIndex(url).then(function () {
-                render(search(query.split(/\s+/)));
-            }).catch(function () { form.hidden = true; });
-        });
-
-        input.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                input.value = '';
-                close();
-                input.blur();
-                return;
-            }
-
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                highlight(active + 1);
-            } else if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                highlight(active - 1);
-            } else if (event.key === 'Enter' && active !== -1) {
-                event.preventDefault();
-                options[active].click();
-            }
-        });
-
-        // A click anywhere else is a dismissal; the results otherwise sit over
-        // the navigation until something is typed.
-        document.addEventListener('click', function (event) {
-            if (!form.contains(event.target)) close();
-        });
-
-        /*
-         | The shortcut everyone tries first, and slash for the people who came
-         | from a terminal. Both are announced in the field rather than left to
-         | be discovered - on a pointer device, where the keys exist.
-         */
-        document.addEventListener('keydown', function (event) {
-            var focused = document.activeElement || document.body;
-            var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) || focused.isContentEditable;
-
-            var shortcut = (event.key === 'k' && (event.metaKey || event.ctrlKey))
-                || (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey);
-
-            if (!shortcut) return;
-
-            event.preventDefault();
-
-            // On a narrow screen the field is inside the navigation panel, so
-            // the panel has to come up with it.
-            if (isNarrow()) openMenu();
-
-            input.focus();
-            input.select();
-        });
-
-        if (hint && window.matchMedia && window.matchMedia('(hover: hover)').matches) {
-            hint.textContent = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
-            hint.hidden = false;
-        }
-
-        // Only reveal the box once an index is known to be reachable: a search
-        // field that cannot search is worse than none at all.
-        loadIndex(url)
-            .then(function () { form.hidden = false; })
-            .catch(function () { form.hidden = true; });
-    }
-
-    /* ---------------------------------------------------------------- tabs */
-
-    /*
-     | Request examples ship stacked, one labelled block per language, because
-     | that is what reads without JavaScript and what a model retrieving the
-     | HTML should see. Where the script runs they become tabs: three languages
-     | stacked push the responses - the thing you read next - a screen and a
-     | half down the page.
-     |
-     | The choice is remembered, so a reader who works in JavaScript is not
-     | reselecting it on every endpoint.
-     */
-    function storedTab(kind) {
-        try { return localStorage.getItem('lusen-tab-' + kind); } catch (e) { return null; }
-    }
-
-    var snippetId = 0;
-
-    function initTabs() {
-        document.querySelectorAll('[data-lusen-tabs]').forEach(function (set) {
-            // Languages and status codes are both tab sets and remember
-            // separately: picking a 404 must not be read back as a request
-            // language on the next page.
-            var kind = set.getAttribute('data-lusen-tabs') || 'snippet';
-            var preferred = storedTab(kind);
-
-            var blocks = Array.prototype.slice.call(set.querySelectorAll('.lusen-code'));
-
-            if (blocks.length < 2) return;
-
-            var names = blocks.map(function (block, index) {
-                var label = block.querySelector('.lusen-code-label');
-
-                return label ? label.textContent.trim() : 'Example ' + (index + 1);
-            });
-
-            // One strip per block, sitting in the block's own head beside its
-            // copy button. Only one block is ever visible, so what a reader
-            // sees is a single bar - tabs on the left, copy on the right -
-            // rather than a strip stacked on top of a header.
-            var strips = blocks.map(function () { return []; });
-
-            function select(position, focus) {
-                blocks.forEach(function (block, index) {
-                    block.hidden = index !== position;
-                });
-
-                strips.forEach(function (tabs) {
-                    tabs.forEach(function (tab, index) {
-                        var on = index === position;
-                        tab.setAttribute('aria-selected', on ? 'true' : 'false');
-                        tab.tabIndex = on ? 0 : -1;
-                        tab.classList.toggle('is-active', on);
-                    });
-                });
-
-                if (focus) strips[position][position].focus();
-            }
-
-            blocks.forEach(function (block) {
-                block.id = 'lusen-snippet-' + (++snippetId);
-                block.setAttribute('role', 'tabpanel');
-            });
-
-            blocks.forEach(function (block, blockIndex) {
-                var head = block.querySelector('.lusen-code-head');
-
-                if (!head) return;
-
-                var strip = document.createElement('div');
-
-                strip.className = 'lusen-tabs';
-                strip.setAttribute('role', 'tablist');
-
-                names.forEach(function (name, index) {
-                    var tab = document.createElement('button');
-
-                    tab.type = 'button';
-                    tab.className = 'lusen-tab';
-                    tab.textContent = name;
-                    tab.setAttribute('role', 'tab');
-                    tab.setAttribute('aria-controls', blocks[index].id);
-
-                    tab.addEventListener('click', function () {
-                        select(index, false);
-
-                        try { localStorage.setItem('lusen-tab-' + kind, name); } catch (e) {}
-                    });
-
-                    tab.addEventListener('keydown', function (event) {
-                        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-
-                        event.preventDefault();
-                        select((index + (event.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length, true);
-                    });
-
-                    strips[blockIndex].push(tab);
-                    strip.appendChild(tab);
-                });
-
-                head.insertBefore(strip, head.firstChild);
-            });
-
-            set.classList.add('is-tabbed');
-
-            var remembered = names.indexOf(preferred);
-
-            select(remembered === -1 ? 0 : remembered, false);
-        });
-    }
-
-    /* ------------------------------------------------------------- servers */
-
-    /*
-     | Switching the base URL rewrites it wherever it appears in the page -
-     | every example, the full URL line, the prose - so the request a reader
-     | copies is against the server they picked.
-     |
-     | Text nodes rather than innerHTML: the examples are highlighted at build
-     | time, and rewriting markup would mean re-parsing spans on every change
-     | and losing anything the reader had selected.
-     */
-    function initServers() {
-        var select = document.querySelector('[data-lusen-server]');
-        var root = document.getElementById('content');
-
-        if (!select || !root || select.options.length < 2) return;
-
-        var current = select.options[0].value;
-
-        function rewrite(next) {
-            if (next === current || next === '') return;
-
-            var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
-            var node;
-
-            while ((node = walker.nextNode())) {
-                if (node.nodeValue.indexOf(current) !== -1) {
-                    node.nodeValue = node.nodeValue.split(current).join(next);
-                }
-            }
-
-            current = next;
-        }
-
-        var stored = null;
-
-        try { stored = localStorage.getItem('lusen-server'); } catch (e) {}
-
-        if (stored) {
-            for (var i = 0; i < select.options.length; i++) {
-                if (select.options[i].value === stored) {
-                    select.value = stored;
-                    rewrite(stored);
-                    break;
-                }
-            }
-        }
-
-        select.addEventListener('change', function () {
-            rewrite(select.value);
-
-            try { localStorage.setItem('lusen-server', select.value); } catch (e) {}
-        });
-
-        select.hidden = false;
-    }
-
-    /* -------------------------------------------------------------- try it */
-
-    /*
-     | Sends the request the page is documenting, from the page.
-     |
-     | There is no proxy: the call goes straight from the reader's browser to
-     | the API, which is the only thing a package of flat files can honestly
-     | do. That makes CORS the whole story, so the failure it produces is
-     | handled as carefully as the success - a browser reports a blocked
-     | cross-origin response as an indistinguishable "Failed to fetch", and a
-     | reader who sees that concludes the API is down.
-     |
-     | The request is read from the JSON the page carries, which is the same
-     | model the printed example was rendered from. Nothing here re-derives
-     | what a parameter or a body should contain.
-     */
-    function element(tag, className, text) {
-        var node = document.createElement(tag);
-
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-
-        return node;
     }
 
     function initTryIt() {
@@ -1783,6 +1464,7 @@
         initTryIt();
         initAuth();
         initServers();
+        initVersions();
         initTheme();
         initSidebar();
         initBanner();
