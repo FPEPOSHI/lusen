@@ -227,21 +227,21 @@ final readonly class AttributeExtractor implements Extractor
         $responses = $endpoint->responses;
 
         foreach ($declared as $response) {
-            $responses = array_values(array_filter(
-                $responses,
-                static fn (Response $r): bool => $r->status !== $response->status,
-            ));
-
             // The same decoder the external attributes go through, so two
             // ways of declaring the same response cannot document it
-            // differently.
-            $responses[] = $this->responses->make(
-                status: $response->status,
-                description: $response->description,
-                type: $response->type,
-                example: $response->example,
-                names: TypeNames::forClass($method->getDeclaringClass()->getName()),
-                contentType: $response->contentType,
+            // differently, and the same merge, so a description alone keeps
+            // the body already documented.
+            $responses = Response::merge(
+                $responses,
+                $this->responses->make(
+                    status: $response->status,
+                    description: $response->description,
+                    type: $response->type,
+                    example: $response->example,
+                    names: TypeNames::forClass($method->getDeclaringClass()->getName()),
+                    contentType: $response->contentType,
+                ),
+                declaresBody: $response->type !== null || $response->example !== null,
             );
         }
 

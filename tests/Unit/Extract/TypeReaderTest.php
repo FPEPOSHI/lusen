@@ -8,6 +8,8 @@ use Lusen\Ir\Enums\SchemaType;
 use Lusen\Ir\Schema;
 use Lusen\Support\Ast;
 use Lusen\Tests\Fixtures\Schema\CyclicShape;
+use Lusen\Tests\Fixtures\Schema\ExtendedOrderShape;
+use Lusen\Tests\Fixtures\Schema\NamedShape;
 use Lusen\Tests\Fixtures\Schema\OrderShape;
 
 beforeEach(function (): void {
@@ -139,6 +141,31 @@ it('survives a class that refers to itself', function (): void {
 
     expect($schema?->properties['name']->type)->toBe(SchemaType::String)
         ->and($schema->properties['parent']->type)->toBe(SchemaType::Object);
+});
+
+it('reads what a class inherits and uses, with its own declaration winning', function (): void {
+    // A v2 shape that extends the v1 one and adds a key used to document
+    // only that key: the whole inherited response was missing from the page.
+    $schema = (new TypeReader)->readClass(ExtendedOrderShape::class);
+
+    expect(array_keys($schema?->properties ?? []))
+        ->toBe(['id', 'reference', 'paid_total', 'amount', 'lines', 'tags', 'anything', 'created_at', 'state', 'totals'])
+        ->and($schema->properties['reference']->description)->toBe('The reference, as the second version spells it')
+        ->and($schema->properties['created_at']->description)->toBe('When it was made')
+        ->and($schema->properties['id']->type)->toBe(SchemaType::Integer);
+});
+
+it('names the schema after the class, unless a SchemaName attribute says otherwise', function (): void {
+    expect((new TypeReader)->readClass(OrderShape::class)?->title)->toBe('OrderShape')
+        ->and((new TypeReader)->readClass(NamedShape::class)?->title)->toBe('Money');
+});
+
+it('takes a property example from its docblock, as JSON when it parses and as text otherwise', function (): void {
+    $schema = (new TypeReader)->readClass(ExtendedOrderShape::class);
+
+    expect($schema?->properties['state']->example)->toBe('paid')
+        ->and($schema->properties['totals']->example)->toBe(['count' => 2])
+        ->and($schema->properties['id']->example)->toBeNull();
 });
 
 it('returns null for a class it cannot find', function (): void {

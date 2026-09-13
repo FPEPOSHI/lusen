@@ -48,7 +48,7 @@ final readonly class TypeNames
             return $cache[$class];
         }
 
-        if (! class_exists($class) && ! interface_exists($class)) {
+        if (! class_exists($class) && ! trait_exists($class) && ! interface_exists($class)) {
             return $cache[$class] = self::empty();
         }
 

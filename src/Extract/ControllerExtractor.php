@@ -9,7 +9,6 @@ use Lusen\Extract\Contracts\Extractor;
 use Lusen\Extract\Types\TypeNames;
 use Lusen\Extract\Types\TypeReader;
 use Lusen\Ir\Endpoint;
-use Lusen\Ir\Enums\HttpMethod;
 use Lusen\Ir\Example;
 use Lusen\Ir\Response;
 use Lusen\Ir\Schema;
@@ -173,9 +172,12 @@ final readonly class ControllerExtractor implements Extractor
             return [(int) $match[1], trim($match[2])];
         }
 
-        // Never 204 for a documented body: a shape says there is one, whatever
-        // the verb would otherwise imply.
-        return [$endpoint->method === HttpMethod::Post ? 201 : 200, $value];
+        // An unnumbered shape is the success body, and Laravel answers a
+        // returned array with 200 whatever the verb. 201 is a convention an
+        // action states by returning it, and the resource reader reports it
+        // when one does; assuming it from the verb filed the documented body
+        // of every POST that answers 200 under a status it never sends.
+        return [200, $value];
     }
 
     /**

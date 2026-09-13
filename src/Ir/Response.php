@@ -44,6 +44,71 @@ final readonly class Response
         );
     }
 
+    /**
+     * A list of responses with another word on one status folded in.
+     *
+     * An attribute is the last word on what it says and silent on what it
+     * does not. One that names a type or an example describes the body and
+     * takes the place of the response it found; one that carries only a
+     * description keeps the body the docblock or the resource already gave
+     * that status, because a sentence about a 200 is not a claim that the 200
+     * has no body. Read as the latter, `#[Response(status: 200, description:
+     * 'Refused when...')]` deleted the success shape of every endpoint that
+     * documented its refusals that way.
+     *
+     * @param  list<self>  $responses
+     * @return list<self>
+     */
+    public static function merge(array $responses, self $incoming, bool $declaresBody): array
+    {
+        foreach ($responses as $index => $existing) {
+            if ($existing->status === $incoming->status) {
+                $responses[$index] = $existing->overriddenBy($incoming, $declaresBody);
+
+                return $responses;
+            }
+        }
+
+        $responses[] = $incoming;
+
+        return $responses;
+    }
+
+    /**
+     * Two bodies of different media types cannot both be held, so a JSON body
+     * already documented is kept over a binary one arriving after it: the
+     * JSON body is the one the field tables and the examples are built from.
+     */
+    public function overriddenBy(self $incoming, bool $declaresBody): self
+    {
+        $description = $incoming->description ?? $this->description;
+
+        $keepBody = ! $declaresBody
+            || ($this->schema !== null
+                && $this->contentType === 'application/json'
+                && $incoming->contentType !== 'application/json');
+
+        if ($keepBody) {
+            return new self(
+                status: $this->status,
+                description: $description,
+                schema: $this->schema,
+                examples: $this->examples,
+                contentType: $this->contentType,
+                headers: $this->headers,
+            );
+        }
+
+        return new self(
+            status: $incoming->status,
+            description: $description,
+            schema: $incoming->schema,
+            examples: $incoming->examples,
+            contentType: $incoming->contentType,
+            headers: $this->headers === [] ? $incoming->headers : $this->headers,
+        );
+    }
+
     public function isSuccess(): bool
     {
         return $this->status >= 200 && $this->status < 300;

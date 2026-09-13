@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lusen\Extract\Types;
 
+use JsonException;
 use Lusen\Ir\Enums\SchemaType;
 use Lusen\Ir\Schema;
 use Lusen\Support\Ast;
@@ -14,6 +15,8 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\UnionType;
 
@@ -106,7 +109,11 @@ final class TypeReader
     }
 
     /**
-     * A class's public properties as a Schema.
+     * A class's public properties as a Schema: its own, after those of the
+     * class it extends and the traits it uses, so the nearest declaration of
+     * a property is the one that documents it. Named after the class, or
+     * after a `#[SchemaName]` on it, so an emitter can define the shape once
+     * and refer to it.
      */
     public function readClass(string $class, int $depth = 0): ?Schema
     {
@@ -125,11 +132,74 @@ final class TypeReader
         }
 
         $this->reading[$class] = true;
-        $names = TypeNames::forClass($class);
 
+        // The parent first, then the traits, then the class itself. A child
+        // that extends a shape and adds one key used to document only that
+        // key, which is a whole response missing from a page.
+        $parent = $node->extends === null ? null : $this->readClass($node->extends->toString(), $depth + 1);
+        $properties = $parent === null ? [] : $parent->properties;
+
+        foreach ($node->getTraitUses() as $use) {
+            foreach ($use->traits as $trait) {
+                $properties = [...$properties, ...$this->traitProperties($trait->toString(), $depth + 1)];
+            }
+        }
+
+        $properties = [...$properties, ...$this->properties($node->stmts, TypeNames::forClass($class), $depth)];
+
+        unset($this->reading[$class]);
+
+        // Deliberately no `required`: a DTO declares every field it can carry,
+        // and PHP has no way to say which of them are always present. Marking
+        // them all required would be a claim the class never made.
+        $schema = (new Schema(type: SchemaType::Object, properties: $properties))
+            ->titled(self::schemaName($node, $class));
+
+        return $depth === 0 ? $this->classes[$class] = $schema : $schema;
+    }
+
+    /**
+     * @return array<string, Schema>
+     */
+    private function traitProperties(string $trait, int $depth): array
+    {
+        if ($depth > self::MAX_DEPTH || isset($this->reading[$trait])) {
+            return [];
+        }
+
+        $node = trait_exists($trait) ? Ast::trait_($trait) : null;
+
+        if ($node === null) {
+            return [];
+        }
+
+        $this->reading[$trait] = true;
         $properties = [];
 
-        foreach ($node->stmts as $statement) {
+        foreach ($node->getTraitUses() as $use) {
+            foreach ($use->traits as $inner) {
+                $properties = [...$properties, ...$this->traitProperties($inner->toString(), $depth + 1)];
+            }
+        }
+
+        $properties = [...$properties, ...$this->properties($node->stmts, TypeNames::forClass($trait), $depth)];
+
+        unset($this->reading[$trait]);
+
+        return $properties;
+    }
+
+    /**
+     * The public, non-static properties among a class-like's statements.
+     *
+     * @param  array<Node\Stmt>  $statements
+     * @return array<string, Schema>
+     */
+    private function properties(array $statements, TypeNames $names, int $depth): array
+    {
+        $properties = [];
+
+        foreach ($statements as $statement) {
             if (! $statement instanceof Property || ! $statement->isPublic() || $statement->isStatic()) {
                 continue;
             }
@@ -147,6 +217,12 @@ final class TypeReader
                 ? new Schema(type: SchemaType::Any)
                 : $this->read($expression, $names, $depth + 1) ?? new Schema(type: SchemaType::Any);
 
+            $example = self::exampleFrom($doc->tag('example'));
+
+            if ($example !== null) {
+                $schema = $schema->withExample($example);
+            }
+
             $description = $doc->summary === '' ? null : $doc->summary;
 
             foreach ($statement->props as $property) {
@@ -156,14 +232,53 @@ final class TypeReader
             }
         }
 
-        unset($this->reading[$class]);
+        return $properties;
+    }
 
-        // Deliberately no `required`: a DTO declares every field it can carry,
-        // and PHP has no way to say which of them are always present. Marking
-        // them all required would be a claim the class never made.
-        $schema = new Schema(type: SchemaType::Object, properties: $properties);
+    /**
+     * `@example 42`, `@example {"count": 2}`, `@example CASH-001`: JSON when
+     * it parses as JSON, the text otherwise. A shape that wrote its examples
+     * down used to get one invented from the property name instead.
+     */
+    private static function exampleFrom(?string $written): mixed
+    {
+        $written = trim((string) $written);
 
-        return $depth === 0 ? $this->classes[$class] = $schema : $schema;
+        if ($written === '') {
+            return null;
+        }
+
+        try {
+            return json_decode($written, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return $written;
+        }
+    }
+
+    /**
+     * The class's short name, unless a `#[SchemaName]` attribute says
+     * otherwise. Read by name off the AST, so the attribute's class need not
+     * be installed: Scramble's is the one a migrating codebase has.
+     */
+    private static function schemaName(Class_ $node, string $class): string
+    {
+        foreach ($node->attrGroups as $group) {
+            foreach ($group->attrs as $attribute) {
+                if (! str_ends_with($attribute->name->toString(), 'SchemaName')) {
+                    continue;
+                }
+
+                $first = $attribute->args[0]->value ?? null;
+
+                if ($first instanceof String_ && $first->value !== '') {
+                    return $first->value;
+                }
+            }
+        }
+
+        $short = strrchr('\\'.$class, '\\');
+
+        return $short === false ? $class : substr($short, 1);
     }
 
     /**

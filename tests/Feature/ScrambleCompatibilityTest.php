@@ -36,6 +36,8 @@ beforeEach(function (): void {
     Route::get('api/clients', [ScrambledController::class, 'index'])->name('clients.index');
     Route::get('api/clients/{id}', [ScrambledController::class, 'show'])->name('clients.show');
     Route::get('api/clients/ours', [ScrambledController::class, 'ours'])->name('clients.ours');
+    Route::post('api/clients/{id}/refuse', [ScrambledController::class, 'refuse'])->name('clients.refuse');
+    Route::get('api/clients/{id}/file', [ScrambledController::class, 'download'])->name('clients.download');
 });
 
 it('reads attributes whose class is not installed at all', function (): void {
@@ -88,6 +90,26 @@ it('keeps a response whose type says nothing, for its description alone', functi
     expect($responses[1]->status)->toBe(422)
         ->and($responses[1]->description)->toBe('The dates were unusable.')
         ->and($responses[1]->schema)->toBeNull();
+});
+
+it('keeps the docblock body when the attribute only describes the status', function (): void {
+    // The description is the attribute's; the shape is still the docblock's.
+    // Reading the attribute as "no body" deleted the success shape of every
+    // endpoint that documented its refusals this way.
+    $responses = scrambledSpec()->endpoint('clients.refuse')?->responses ?? [];
+
+    expect(array_map(fn ($r): int => $r->status, $responses))->toBe([200])
+        ->and($responses[0]->description)->toBe('Also the refusal: then `status` is false and `message` says why.')
+        ->and($responses[0]->schema?->properties['data']->properties['id']->type)->toBe(SchemaType::Integer);
+});
+
+it('keeps the json body of a status documented in several media types', function (): void {
+    $responses = scrambledSpec()->endpoint('clients.download')?->responses ?? [];
+
+    expect($responses)->toHaveCount(1)
+        ->and($responses[0]->contentType)->toBe('application/json')
+        ->and($responses[0]->description)->toBe('The file as JSON, when asked for.')
+        ->and($responses[0]->schema?->properties['id']->type)->toBe(SchemaType::Integer);
 });
 
 it('documents a query parameter, appending the default to the description', function (): void {

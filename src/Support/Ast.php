@@ -9,6 +9,7 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
@@ -165,6 +166,35 @@ final class Ast
     }
 
     /**
+     * @param  trait-string  $trait
+     */
+    public static function trait_(string $trait): ?Trait_
+    {
+        $file = self::fileFor($trait);
+
+        if ($file === null) {
+            return null;
+        }
+
+        $ast = self::parse($file);
+
+        if ($ast === null) {
+            return null;
+        }
+
+        /** @var list<Trait_> $traits */
+        $traits = (new NodeFinder)->findInstanceOf($ast, Trait_::class);
+
+        foreach ($traits as $candidate) {
+            if ($candidate->namespacedName?->toString() === ltrim($trait, '\\')) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param  class-string  $class
      */
     public static function class_(string $class): ?Class_
@@ -220,11 +250,11 @@ final class Ast
     }
 
     /**
-     * @param  class-string  $class
+     * @param  class-string|trait-string  $class
      */
     public static function fileFor(string $class): ?string
     {
-        if (! class_exists($class)) {
+        if (! class_exists($class) && ! trait_exists($class) && ! interface_exists($class)) {
             return null;
         }
 

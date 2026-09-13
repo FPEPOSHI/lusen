@@ -40,6 +40,21 @@ final class ScrambledController
     public function show(): void {}
 
     /**
+     * Refuse a client
+     *
+     * @response array{status: true, data: array{id: int}}
+     */
+    #[Response(status: 200, description: 'Also the refusal: then `status` is false and `message` says why.')]
+    public function refuse(): void {}
+
+    /**
+     * Download a client's file
+     */
+    #[Response(status: 200, mediaType: 'application/pdf', type: 'string', format: 'binary')]
+    #[Response(status: 200, description: 'The file as JSON, when asked for.', mediaType: 'application/json', type: 'array{id: int}')]
+    public function download(): void {}
+
+    /**
      * Ours wins
      */
     #[ApiDoc(group: 'Lusen has the last word')]

@@ -55,13 +55,17 @@ it('reads the whole nested shape, including a referenced class', function (): vo
         ->and($order->properties['amount']->properties['currency']->type)->toBe(SchemaType::String);
 });
 
-it('gives a POST the conventional 201 without being told', function (): void {
+it('documents an unnumbered @response against 200 whatever the verb', function (): void {
+    // Laravel answers a returned array with 200 on a POST as on a GET; 201
+    // is something an action states by returning it. Assuming it from the
+    // verb filed the documented body of every POST that answers 200 under a
+    // status it never sends, beside a 200 with no body at all.
     $statuses = array_map(
         fn ($response): int => $response->status,
         shapedSpec()->endpoint('orders.store')?->responses ?? [],
     );
 
-    expect($statuses)->toBe([201, 422]);
+    expect($statuses)->toBe([200, 422]);
 });
 
 it('never documents a body against 204, whatever the verb implies', function (): void {

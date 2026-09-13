@@ -141,15 +141,21 @@ final readonly class ExternalAttributeExtractor implements Extractor
                 continue;
             }
 
+            $type = $this->string($arguments, 'type', 2);
+            $example = $arguments['example'] ?? null;
+
             $response = $this->responses->make(
                 status: $status,
                 description: $this->string($arguments, 'description', 1),
-                type: $this->string($arguments, 'type', 2),
-                example: $arguments['example'] ?? null,
+                type: $type,
+                example: $example,
                 names: $names,
+                contentType: $this->string($arguments, 'mediaType') ?? 'application/json',
             );
 
-            $responses = $this->replaceStatus($responses, $response);
+            // Only an attribute that says something about the body replaces
+            // one; see Response::merge().
+            $responses = Response::merge($responses, $response, declaresBody: $type !== null || $example !== null);
             $changed = true;
         }
 
@@ -249,25 +255,6 @@ final readonly class ExternalAttributeExtractor implements Extractor
         $sentence = "Defaults to `{$written}`.";
 
         return $description === null ? $sentence : rtrim($description).' '.$sentence;
-    }
-
-    /**
-     * @param  list<Response>  $responses
-     * @return list<Response>
-     */
-    private function replaceStatus(array $responses, Response $response): array
-    {
-        foreach ($responses as $index => $existing) {
-            if ($existing->status === $response->status) {
-                $responses[$index] = $response;
-
-                return $responses;
-            }
-        }
-
-        $responses[] = $response;
-
-        return $responses;
     }
 
     /**
