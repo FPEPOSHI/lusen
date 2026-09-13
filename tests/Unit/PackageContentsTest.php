@@ -84,3 +84,25 @@ it('still keeps the build-only sources out of the package', function (): void {
         ->toContain('/tools')
         ->toContain('/docs');
 });
+
+/**
+ * A duplicated block in the script is invisible: JavaScript hoists function
+ * declarations and the later definition simply wins, so everything works
+ * while every reader downloads the copy twice. One merge put 411 lines -
+ * search, the snippet tabs and the base-URL switcher - into the file a second
+ * time, and it cost 15 KB on every page for as long as nobody read the file
+ * end to end.
+ */
+it('defines each function in the enhancement script once', function (): void {
+    $source = file_get_contents(Assets::jsPath());
+
+    expect($source)->toBeString();
+
+    preg_match_all('/^    function (\w+)\(/m', (string) $source, $matches);
+
+    $names = $matches[1];
+    $duplicated = array_keys(array_filter(array_count_values($names), static fn (int $n): bool => $n > 1));
+
+    expect($names)->not->toBeEmpty()
+        ->and($duplicated)->toBe([], 'defined more than once: '.implode(', ', $duplicated));
+});
