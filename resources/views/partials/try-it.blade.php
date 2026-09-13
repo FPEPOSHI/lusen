@@ -18,7 +18,7 @@
 --}}
 @if (\Lusen\Support\TryIt::enabled($endpoint, config('lusen.try_it')))
     <div class="lusen-try" data-lusen-try>
-        <script type="application/json" data-lusen-request>@json(\Lusen\Support\RequestModel::for($endpoint, $spec->baseUrl), JSON_HEX_TAG | JSON_HEX_AMP)</script>
+        <script type="application/json" data-lusen-request>@json(\Lusen\Support\RequestModel::for($endpoint, $spec->displayBaseUrl()), JSON_HEX_TAG | JSON_HEX_AMP)</script>
 
         <button type="button" data-lusen-try-open hidden
                 class="mt-2 w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-indigo-500 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white">

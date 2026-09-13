@@ -161,7 +161,7 @@
 @endif
 <script>window.lusenSearchIndex = @json($links->searchIndex());</script>
 @if (\Lusen\Support\TryIt::configured(config('lusen.try_it')))
-    <script>window.lusenTryIt = @json(\Lusen\Support\TryIt::options(config('lusen.try_it'), $spec->baseUrl), JSON_HEX_TAG | JSON_HEX_AMP);</script>
+    <script>window.lusenTryIt = @json(\Lusen\Support\TryIt::options(config('lusen.try_it'), $spec->displayBaseUrl()), JSON_HEX_TAG | JSON_HEX_AMP);</script>
 @endif
 
 </body>

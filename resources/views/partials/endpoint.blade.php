@@ -91,7 +91,7 @@
         <div class="lusen-prose mt-2 max-w-2xl text-sm">{!! \Lusen\Support\MarkdownDocument::render(\Lusen\Support\Headings::demote($endpoint->description, 3))->html !!}</div>
     @endif
 
-    @if ($spec->baseUrl)
+    @if ($spec->displayBaseUrl())
         {{-- The host is the part a reader swaps per environment and the path
              is the part they are here for, so they are not the same weight.
              One <code> still, because it has to copy as one URL.
@@ -105,7 +105,7 @@
              against the last character of the thing people are about to
              select, and it comes along with the copy. --}}
         <p class="mt-3 text-sm text-slate-500">
-            {{ \Lusen\Support\Labels::get('full_url') }}: <code class="font-mono"><span class="text-slate-500 dark:text-slate-400">{{ rtrim($spec->baseUrl, '/') }}</span><span class="font-semibold text-slate-700 dark:text-slate-300">{{ $endpoint->path() }}</span></code>
+            {{ \Lusen\Support\Labels::get('full_url') }}: <code class="font-mono"><span class="text-slate-500 dark:text-slate-400">{{ rtrim($spec->displayBaseUrl(), '/') }}</span><span class="font-semibold text-slate-700 dark:text-slate-300">{{ $endpoint->path() }}</span></code>
             {{-- Hidden until the script can actually copy, like every other
                  copy control here. It reads the URL out of the element beside
                  it rather than from an attribute, so switching the base URL
@@ -211,7 +211,7 @@
                     @include('lusen::partials.code', [
                         'label' => $label,
                         'language' => \Lusen\Support\Snippets::syntax($language),
-                        'code' => \Lusen\Support\Snippets::render($language, $endpoint, $spec->baseUrl),
+                        'code' => \Lusen\Support\Snippets::render($language, $endpoint, $spec->displayBaseUrl()),
                     ])
                 @endforeach
             </div>

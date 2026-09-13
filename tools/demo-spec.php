@@ -447,6 +447,9 @@ return new ApiSpec(
     ],
     description: 'Everything you need to sell: customers, orders, refunds, the product catalogue and webhooks. REST over HTTPS, JSON in and out, bearer-token authenticated.',
     baseUrl: 'https://api.acme.example',
-    servers: ['Sandbox' => 'https://sandbox.acme.example'],
+    // Both of them, in the order a reader should meet them: the first is
+    // what every example prints, and `baseUrl` is only ever the fallback
+    // for an API that declares no servers at all.
+    servers: ['Production' => 'https://api.acme.example', 'Sandbox' => 'https://sandbox.acme.example'],
     versions: $versions,
 );

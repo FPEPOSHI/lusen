@@ -66,6 +66,28 @@ it('derives an introduction from what the spec knows', function (): void {
         ->toContain('3 across 1 group');
 });
 
+it('names the origin once, whatever the servers call it', function (): void {
+    $spec = new ApiSpec(
+        title: 'Widget API',
+        groups: pagesSpec()->groups,
+        description: 'Everything about widgets.',
+        baseUrl: 'https://api.widgets.test',
+        servers: [
+            'Production' => 'https://api.widgets.test',
+            'Sandbox' => 'https://sandbox.widgets.test',
+        ],
+    );
+
+    // The first server is the base URL, so listing it again under its own
+    // label put one origin in the table twice and made the second row look
+    // like somewhere else to send a request.
+    expect(generated($spec)['introduction']->markdown)
+        ->toContain('| Base URL | `https://api.widgets.test` |')
+        ->not->toContain('| Production |')
+        ->and(generated($spec)['introduction']->markdown)
+        ->toContain('| Sandbox | `https://sandbox.widgets.test` |');
+});
+
 it('describes a group from the verbs it exposes when it has no description', function (): void {
     expect(generated(pagesSpec())['introduction']->markdown)
         ->toContain('**Widgets** — Read, create, delete widgets.');

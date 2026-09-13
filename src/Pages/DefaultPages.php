@@ -110,6 +110,13 @@ final class DefaultPages
         }
 
         foreach ($spec->servers as $label => $url) {
+            // The first server is the base URL above, under the name a reader
+            // looks for. Naming it again under its own label said one origin
+            // twice and made the second one look like somewhere else to call.
+            if ($url === $spec->displayBaseUrl()) {
+                continue;
+            }
+
             $lines[] = "| {$label} | `{$url}` |";
         }
 

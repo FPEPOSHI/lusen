@@ -24,10 +24,10 @@
                 <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('version_word') }}</dt>
                 <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->version }}</dd>
             </div>
-            @if ($spec->baseUrl)
+            @if ($spec->displayBaseUrl())
                 <div class="flex gap-2">
                     <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('base_url') }}</dt>
-                    <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->baseUrl }}</dd>
+                    <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->displayBaseUrl() }}</dd>
                 </div>
             @endif
             <div class="flex gap-2">

@@ -44,18 +44,25 @@
     @include('lusen::partials.search')
 
 
-    @if ($spec->servers && $spec->baseUrl)
+    @if (count($spec->servers) > 1)
         {{-- An API with a sandbox is two base URLs, and a reader who copies an
              example against the wrong one gets a confusing 401 rather than an
              obvious mistake. Switching rewrites the host in every example on
-             the page, so what is copied is what was chosen.
+             the page, so what is copied is what was chosen - and it is what
+             the playground sends to, so the call sent is the call copied.
+
+             The configured servers and nothing else. `base_url` is the
+             build's own origin, which on a laptop is localhost: the pages
+             stopped printing it, and offering it here would put it back into
+             every page and send the playground there the moment somebody
+             picked it. The first one is what the pages print, so the script
+             has something to rewrite from.
 
              Hidden until the script can actually rewrite anything; without it
-             every example shows the default base URL, which is correct. --}}
+             every example shows the first server, which is correct. --}}
         <label class="sr-only" for="lusen-server">{{ \Lusen\Support\Labels::get('base_url') }}</label>
         <select id="lusen-server" data-lusen-server hidden
                 class="mb-4 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:border-indigo-500 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-            <option value="{{ rtrim($spec->baseUrl, '/') }}">{{ parse_url($spec->baseUrl, PHP_URL_HOST) ?: $spec->baseUrl }}</option>
             @foreach ($spec->servers as $serverLabel => $serverUrl)
                 <option value="{{ rtrim($serverUrl, '/') }}">{{ $serverLabel }}</option>
             @endforeach

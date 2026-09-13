@@ -459,15 +459,36 @@ it('offers none at all when no edit url is configured', function (): void {
 });
 
 it('offers a base url switcher when the api answers on more than one', function (): void {
-    config()->set('lusen.servers', ['Sandbox' => 'https://sandbox.test/']);
+    config()->set('lusen.servers', [
+        'Production' => 'https://api.acme.test/',
+        'Sandbox' => 'https://sandbox.test/',
+    ]);
 
     $spec = staticSpec();
 
     expect(staticEmitter()->endpoint($spec->endpoint('users.index'), $spec))
         ->toContain('<select id="lusen-server" data-lusen-server hidden')
         // Trailing slashes are trimmed, or the rewrite would double them.
+        ->toContain('<option value="https://api.acme.test">Production</option>')
         ->toContain('<option value="https://sandbox.test">Sandbox</option>')
-        ->toContain('<option value="https://api.test">api.test</option>');
+        // Not the build's own origin. It is where the docs were made, not
+        // where the API answers, and the script rewrites examples from the
+        // first option - so offering localhost there both put it back on
+        // every page and pointed the playground at somebody's laptop.
+        ->not->toContain('https://api.test/');
+});
+
+it('prints the server the API answers on, not the origin the docs were built on', function (): void {
+    config()->set('lusen.servers', ['Production' => 'https://api.acme.test']);
+
+    $html = staticEmitter()->endpoint(staticSpec()->endpoint('users.index'), staticSpec());
+
+    // The Markdown twin already said this; a page and its mirror cannot
+    // disagree about where the call goes.
+    expect($html)->toContain('https://api.acme.test')
+        ->not->toContain('https://api.test/')
+        // One server is nothing to switch between.
+        ->and($html)->not->toContain('id="lusen-server"');
 });
 
 it('omits the switcher when there is only one base url', function (): void {
