@@ -36,6 +36,7 @@ use Lusen\Extract\RouteExtractor;
 use Lusen\Record\Recorder;
 use Lusen\Record\Recordings;
 use Lusen\Support\Data;
+use Lusen\Support\Labels;
 use OutOfBoundsException;
 
 final class LusenServiceProvider extends ServiceProvider
@@ -119,6 +120,8 @@ final class LusenServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'lusen');
+
+        Labels::use((array) $this->config()->get('lusen.ui.labels', []));
 
         $this->bootRecorder();
 

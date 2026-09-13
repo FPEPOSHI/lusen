@@ -146,7 +146,7 @@
              change the theme is worse than none. --}}
         <button type="button" data-lusen-theme hidden
                 class="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-500 hover:border-indigo-500 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white">
-            <span data-lusen-theme-label>Theme</span>
+            <span data-lusen-theme-label>{{ \Lusen\Support\Labels::get('theme') }}</span>
         </button>
     @endif
 </footer>

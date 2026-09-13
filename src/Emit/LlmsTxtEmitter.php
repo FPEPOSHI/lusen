@@ -9,6 +9,8 @@ use Lusen\Emit\Contracts\Emitter;
 use Lusen\Ir\ApiSpec;
 use Lusen\Ir\Endpoint;
 use Lusen\Ir\Group;
+use Lusen\Support\Headings;
+use Lusen\Support\Labels;
 use Lusen\Support\Links;
 use Lusen\Support\Str;
 
@@ -63,7 +65,7 @@ final class LlmsTxtEmitter implements Emitter
         $lines[] = '';
 
         if ($spec->displayBaseUrl() !== null) {
-            $lines[] = "All endpoints are relative to `{$spec->displayBaseUrl()}`.";
+            $lines[] = Labels::get('relative_to', ['url' => $spec->displayBaseUrl()]);
             $lines[] = '';
         }
 
@@ -90,7 +92,7 @@ final class LlmsTxtEmitter implements Emitter
             $lines[] = '';
 
             if ($group->description !== null) {
-                $lines[] = $group->description;
+                $lines[] = Headings::demote($group->description, 3);
                 $lines[] = '';
             }
 
@@ -107,7 +109,7 @@ final class LlmsTxtEmitter implements Emitter
             $lines[] = '';
         }
 
-        $lines[] = '## Machine-readable';
+        $lines[] = '## '.Labels::get('machine_readable');
         $lines[] = '';
         $lines[] = "- [OpenAPI 3.1]({$this->links->base()}/openapi.json): complete machine-readable specification.";
         $lines[] = "- [Full text]({$this->links->base()}/llms-full.txt): every endpoint in one file.";
@@ -122,16 +124,16 @@ final class LlmsTxtEmitter implements Emitter
         $this->baseUrl = $spec->displayBaseUrl();
 
         $lines = ["# {$spec->title}", ''];
-        $lines[] = "Version {$spec->version}.";
+        $lines[] = Labels::get('version', ['version' => $spec->version]);
 
         if ($spec->displayBaseUrl() !== null) {
-            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
+            $lines[] = Labels::get('base_url').": `{$spec->displayBaseUrl()}`";
         }
 
         $lines[] = '';
 
         if ($spec->description !== null) {
-            $lines[] = $spec->description;
+            $lines[] = Headings::demote($spec->description, 2);
             $lines[] = '';
         }
 
@@ -169,7 +171,7 @@ final class LlmsTxtEmitter implements Emitter
         $lines = ["## {$spec->groupTitle($group)}", ''];
 
         if ($group->description !== null) {
-            $lines[] = $group->description;
+            $lines[] = Headings::demote($group->description, 3);
             $lines[] = '';
         }
 

@@ -548,6 +548,17 @@ return [
         'snippets' => ['curl', 'javascript', 'laravel', 'guzzle'],
 
         /*
+         | The words the generated pages put around the documentation, for a
+         | site written in another language. Any key of Lusen\Support\Labels
+         | can be overridden; the rest keep their English. `separator` sits
+         | between a status and its meaning and between a title and the site
+         | name.
+         |
+         |     'labels' => ['responses' => 'Përgjigjet', 'separator' => ': '],
+         */
+        'labels' => [],
+
+        /*
          | Buttons that hand a page to an assistant with the question already
          | asked. The link carries the address of the page's Markdown twin, so
          | the model reads the source rather than the rendered page.

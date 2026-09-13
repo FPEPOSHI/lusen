@@ -32,4 +32,14 @@ trait HasShippingRules
             'service' => 'required|string|in:'.$unreadable,
         ];
     }
+
+    /**
+     * A rule kept in one place and used as a value: `'warehouse' => $this->warehouseRules()`.
+     *
+     * @return list<string>
+     */
+    protected function warehouseRules(): array
+    {
+        return ['required', 'string', 'size:4'];
+    }
 }

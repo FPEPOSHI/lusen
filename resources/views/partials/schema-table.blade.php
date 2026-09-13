@@ -31,11 +31,11 @@
             <thead>
                 <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 dark:border-slate-800">
                     <th scope="col" class="py-2 pr-4 font-medium">{{ $nameHeading ?? 'Field' }}</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">Type</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">{{ \Lusen\Support\Labels::get('type') }}</th>
                     @if ($showRequired ?? false)
-                        <th scope="col" class="py-2 pr-4 font-medium">Required</th>
+                        <th scope="col" class="py-2 pr-4 font-medium">{{ \Lusen\Support\Labels::get('required') }}</th>
                     @endif
-                    <th scope="col" class="py-2 font-medium">Description</th>
+                    <th scope="col" class="py-2 font-medium">{{ \Lusen\Support\Labels::get('description') }}</th>
                 </tr>
             </thead>
             <tbody>

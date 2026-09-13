@@ -52,7 +52,7 @@
 
              Hidden until the script can actually rewrite anything; without it
              every example shows the default base URL, which is correct. --}}
-        <label class="sr-only" for="lusen-server">Base URL</label>
+        <label class="sr-only" for="lusen-server">{{ \Lusen\Support\Labels::get('base_url') }}</label>
         <select id="lusen-server" data-lusen-server hidden
                 class="mb-4 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:border-indigo-500 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
             <option value="{{ rtrim($spec->baseUrl, '/') }}">{{ parse_url($spec->baseUrl, PHP_URL_HOST) ?: $spec->baseUrl }}</option>

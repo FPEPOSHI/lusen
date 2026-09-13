@@ -10,6 +10,8 @@ use Lusen\Ir\ApiSpec;
 use Lusen\Ir\Endpoint;
 use Lusen\Ir\Group;
 use Lusen\Ir\Page;
+use Lusen\Support\Headings;
+use Lusen\Support\Labels;
 use Lusen\Support\Links;
 use Lusen\Support\Str;
 
@@ -62,14 +64,14 @@ final readonly class MarkdownEmitter implements Emitter
         $lines = ["# {$spec->title}", ''];
 
         if ($spec->description !== null) {
-            $lines[] = $spec->description;
+            $lines[] = Headings::demote($spec->description, 2);
             $lines[] = '';
         }
 
-        $lines[] = "Version {$spec->version}.";
+        $lines[] = Labels::get('version', ['version' => $spec->version]);
 
         if ($spec->displayBaseUrl() !== null) {
-            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
+            $lines[] = Labels::get('base_url').": `{$spec->displayBaseUrl()}`";
         }
 
         $lines[] = '';
@@ -82,9 +84,10 @@ final readonly class MarkdownEmitter implements Emitter
 
             foreach ($section->pages as $page) {
                 $lines[] = sprintf(
-                    '- [%s](%s) — %s',
+                    '- [%s](%s)%s%s',
                     $page->title,
                     $this->links->pageMarkdown($page),
+                    Labels::separator(),
                     $page->summary(),
                 );
             }
@@ -99,14 +102,14 @@ final readonly class MarkdownEmitter implements Emitter
             $lines[] = '';
 
             if ($group->description !== null) {
-                $lines[] = $group->description;
+                $lines[] = Headings::demote($group->description, 3);
                 $lines[] = '';
             }
 
             $lines = [...$lines, ...$this->operations($group)];
         }
 
-        $lines[] = '## Machine-readable';
+        $lines[] = '## '.Labels::get('machine_readable');
         $lines[] = '';
         $lines[] = "- [OpenAPI 3.1]({$this->links->openapi()})";
         $lines[] = "- [llms.txt]({$this->links->llms()})";
@@ -142,7 +145,7 @@ final readonly class MarkdownEmitter implements Emitter
         $lines[] = '';
         $lines[] = "# {$page->title}";
         $lines[] = '';
-        $lines[] = "Part of the [{$spec->title}]({$this->links->index()}) documentation.";
+        $lines[] = Labels::get('part_of', ['title' => "[{$spec->title}]({$this->links->index()})"]);
         $lines[] = '';
         $lines[] = $page->markdown;
 
@@ -193,7 +196,7 @@ final readonly class MarkdownEmitter implements Emitter
         $lines[] = '';
         $lines[] = "# {$endpoint->title()}";
         $lines[] = '';
-        $lines[] = "Part of the [{$spec->title}]({$this->links->index()}) documentation.";
+        $lines[] = Labels::get('part_of', ['title' => "[{$spec->title}]({$this->links->index()})"]);
         $lines[] = '';
 
         // The h1 above is already the summary; Markdown::endpoint would
@@ -239,11 +242,11 @@ final readonly class MarkdownEmitter implements Emitter
         $lines[] = '';
         $lines[] = "# {$spec->groupTitle($group)}";
         $lines[] = '';
-        $lines[] = "Part of the [{$spec->title}]({$this->links->index()}) documentation.";
+        $lines[] = Labels::get('part_of', ['title' => "[{$spec->title}]({$this->links->index()})"]);
         $lines[] = '';
 
         if ($group->description !== null) {
-            $lines[] = $group->description;
+            $lines[] = Headings::demote($group->description, 2);
             $lines[] = '';
         }
 
@@ -251,13 +254,13 @@ final readonly class MarkdownEmitter implements Emitter
         // alone, and these are the two things a reader needs before the
         // first call.
         if ($spec->displayBaseUrl() !== null) {
-            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
+            $lines[] = Labels::get('base_url').": `{$spec->displayBaseUrl()}`";
             $lines[] = '';
         }
 
         $lines[] = $group->authenticationSummary();
         $lines[] = '';
-        $lines[] = '## Operations';
+        $lines[] = '## '.Labels::get('operations');
         $lines[] = '';
 
         return implode("\n", [...$lines, ...$this->operations($group)]);
@@ -279,7 +282,7 @@ final readonly class MarkdownEmitter implements Emitter
                 $endpoint->method->value,
                 $endpoint->path(),
                 $this->links->markdown($endpoint),
-                $endpoint->summary === null ? '' : ' — '.Str::summarise($endpoint->summary),
+                $endpoint->summary === null ? '' : Labels::separator().Str::summarise($endpoint->summary),
             );
         }
 

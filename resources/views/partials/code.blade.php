@@ -9,7 +9,7 @@
 <figure class="lusen-code">
     <figcaption class="lusen-code-head">
         <span class="lusen-code-label">{{ $label }}</span>
-        <button type="button" class="lusen-copy" data-lusen-copy hidden>Copy</button>
+        <button type="button" class="lusen-copy" data-lusen-copy hidden>{{ \Lusen\Support\Labels::get('copy') }}</button>
     </figcaption>
     <pre class="lusen-code-body"><code class="language-{{ $language }}">{!! \Lusen\Support\Highlighter::highlight($code, $language) !!}</code></pre>
 </figure>

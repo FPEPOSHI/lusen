@@ -6,32 +6,32 @@
         <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{{ $spec->title }}</h1>
 
         @if ($spec->description)
-            <p class="mt-3 max-w-2xl text-slate-600 dark:text-slate-400">{{ $spec->description }}</p>
+            <div class="lusen-prose mt-3 max-w-2xl text-slate-600 dark:text-slate-400">{!! \Lusen\Support\MarkdownDocument::render(\Lusen\Support\Headings::demote($spec->description, 2))->html !!}</div>
         @endif
 
         @if ($spec->isVersioned())
             <p class="mt-3 max-w-2xl text-slate-600 dark:text-slate-400">
-                This API serves {{ count($spec->versions) }} versions:
-                @foreach ($spec->versions as $apiVersion)<code class="font-mono text-slate-900 dark:text-white">{{ $apiVersion->name }}</code> ({{ $apiVersion->status() }}){{ $loop->last ? '.' : ', ' }}@endforeach
+                {{ \Lusen\Support\Labels::get('serves_versions', ['count' => count($spec->versions)]) }}
+                @foreach ($spec->versions as $apiVersion)<code class="font-mono text-slate-900 dark:text-white">{{ $apiVersion->name }}</code> ({{ \Lusen\Support\Labels::status($apiVersion->status()) }}){{ $loop->last ? '.' : ', ' }}@endforeach
                 @if ($spec->currentVersion())
-                    Write new integrations against <code class="font-mono text-slate-900 dark:text-white">{{ $spec->currentVersion()->name }}</code>.
+                    {!! str_replace('`'.e($spec->currentVersion()->name).'`', '<code class="font-mono text-slate-900 dark:text-white">'.e($spec->currentVersion()->name).'</code>', e(\Lusen\Support\Labels::get('write_against', ['version' => $spec->currentVersion()->name]))) !!}
                 @endif
             </p>
         @endif
 
         <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
             <div class="flex gap-2">
-                <dt class="text-slate-500">Version</dt>
+                <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('version_word') }}</dt>
                 <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->version }}</dd>
             </div>
             @if ($spec->baseUrl)
                 <div class="flex gap-2">
-                    <dt class="text-slate-500">Base URL</dt>
+                    <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('base_url') }}</dt>
                     <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->baseUrl }}</dd>
                 </div>
             @endif
             <div class="flex gap-2">
-                <dt class="text-slate-500">Endpoints</dt>
+                <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('endpoints') }}</dt>
                 <dd class="font-mono text-slate-900 dark:text-white">{{ count($spec->endpoints()) }}</dd>
             </div>
         </dl>
@@ -172,7 +172,7 @@
                                 <code class="font-mono text-sm text-slate-900 dark:text-white">{{ $endpoint->path() }}</code>
                                 <span class="text-sm text-slate-600 dark:text-slate-400">{{ $endpoint->summary }}</span>
                                 @if ($endpoint->deprecated)
-                                    <span class="text-xs font-medium text-rose-700 dark:text-rose-400">Deprecated</span>
+                                    <span class="text-xs font-medium text-rose-700 dark:text-rose-400">{{ \Lusen\Support\Labels::get('deprecated') }}</span>
                                 @endif
                             </a>
                         </li>

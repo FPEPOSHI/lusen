@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lusen\Ir;
 
+use Illuminate\Support\Str;
 use Lusen\Support\Data;
 
 /**
@@ -57,7 +58,9 @@ final readonly class Group
         // section of the index, and a versioned API has one per version.
         $name = $this->version === null ? $this->name : $this->version.' '.$this->name;
 
-        return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)) ?? '', '-');
+        // Transliterated first: `Klientët` used to slug to `klient-t`, the
+        // letter the regex could not keep simply gone from the anchor.
+        return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::ascii($name))) ?? '', '-');
     }
 
     /**

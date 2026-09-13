@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Lusen\Emit\Markdown;
 use Lusen\Emit\OpenApiEmitter;
 use Lusen\Ir\ApiSpec;
 use Lusen\Ir\Endpoint;
@@ -166,6 +167,16 @@ it('defines a named shape once and references it everywhere', function (): void 
         ->and($document['components']['schemas']['Customer']['properties'])->toHaveKeys(['id', 'email'])
         ->and($document['paths']['/api/customers/{id}']['get']['responses']['200']['content']['application/json']['schema']['properties']['data'])
         ->toBe(['$ref' => '#/components/schemas/Customer']);
+});
+
+it('sits a description written with headings under the operation, in the markdown', function (): void {
+    $endpoint = Endpoint::make(HttpMethod::Post, 'api/orders', 'store')
+        ->with(description: "Creates an order.\n\n## Rules\n\nOne per customer.");
+
+    $lines = Markdown::endpoint($endpoint, null, 2);
+
+    // Under the operation's own heading (##), beside its sections (###).
+    expect(implode("\n", $lines))->toContain('### Rules')->not->toContain("\n## Rules");
 });
 
 it('writes a union as oneOf, with its named members defined once', function (): void {

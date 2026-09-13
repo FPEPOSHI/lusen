@@ -34,6 +34,12 @@ final class StoreOrderRequest extends BaseOrderRequest
              */
             'depot' => 'required|string|max:32',
             /**
+             * Which warehouse ships it, as a four-letter code.
+             *
+             * @example TRN1
+             */
+            'warehouse' => $this->warehouseRules(),
+            /**
              * How many crates, at most twelve.
              *
              * @example 3

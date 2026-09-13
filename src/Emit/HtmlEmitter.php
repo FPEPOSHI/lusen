@@ -12,6 +12,7 @@ use Lusen\Ir\Group;
 use Lusen\Ir\Page;
 use Lusen\Support\Assets;
 use Lusen\Support\JsonLd;
+use Lusen\Support\Labels;
 use Lusen\Support\Links;
 use Lusen\Support\MarkdownDocument;
 use Lusen\Support\Navigation;
@@ -122,7 +123,7 @@ final readonly class HtmlEmitter implements Emitter
             'cssHref' => $this->links->asset('lusen.css'),
             'jsHref' => $this->links->asset('lusen.js'),
             'canonical' => $this->links->canonicalPage($page),
-            'title' => $page->title.' — '.$spec->title,
+            'title' => $page->title.Labels::separator().$spec->title,
             'description' => $page->summary(),
             'jsonLd' => JsonLd::forPage($page, $spec, $this->links->base()),
             'markdownHref' => $this->links->pageMarkdown($page),
@@ -156,7 +157,7 @@ final readonly class HtmlEmitter implements Emitter
             // displayName() already carries the version when the API serves
             // more than one - the same disambiguation qualify() does for an
             // operation, for the same reason.
-            'title' => $spec->groupTitle($group).' — '.$spec->title,
+            'title' => $spec->groupTitle($group).Labels::separator().$spec->title,
             'description' => Str::summarise($group->summary()),
             'jsonLd' => JsonLd::forGroup($group, $spec, $this->links->base()),
             'markdownHref' => $this->links->groupMarkdown($group),
@@ -179,7 +180,7 @@ final readonly class HtmlEmitter implements Emitter
             'canonical' => $this->links->canonicalEndpoint($endpoint),
             // The <title> leads with the operation, not the API name: a search
             // result and a browser tab both truncate from the right.
-            'title' => $this->qualify($endpoint->title(), $endpoint, $spec).' — '.$spec->title,
+            'title' => $this->qualify($endpoint->title(), $endpoint, $spec).Labels::separator().$spec->title,
             'description' => $this->qualify(
                 Str::summarise($endpoint->description ?? $endpoint->summary ?? $endpoint->title()),
                 $endpoint,

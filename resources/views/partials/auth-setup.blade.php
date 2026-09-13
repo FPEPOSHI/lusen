@@ -14,10 +14,10 @@
 
 @if ($setupAuth)
     <section class="mt-10 rounded-lg border border-slate-200 p-5 dark:border-slate-800" data-lusen-auth hidden>
-        <h2 class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Set up to test</h2>
+        <h2 class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{{ \Lusen\Support\Labels::get('set_up_to_test') }}</h2>
 
         <p class="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
-            Put a credential here and every <strong class="font-medium text-slate-900 dark:text-white">Try it</strong>
+            Put a credential here and every <strong class="font-medium text-slate-900 dark:text-white">{{ \Lusen\Support\Labels::get('try_it') }}</strong>
             on this site will send it. Requests go from this browser straight to the API — the
             credential is never sent anywhere else, and never appears in the examples you copy.
         </p>

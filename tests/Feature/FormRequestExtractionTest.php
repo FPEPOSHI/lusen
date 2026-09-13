@@ -50,6 +50,17 @@ it('documents body parameters from the form request rules', function (): void {
         ->and($email?->schema->constraints)->toBe(['maxLength' => 255]);
 });
 
+it('reads a rule whose value is a method of the request', function (): void {
+    // `'warehouse' => $this->warehouseRules()` is how a rule shared by
+    // several requests is written once; read as nothing, the field vanished.
+    $warehouse = bodyParam('orders.store', 'warehouse');
+
+    expect($warehouse)->not->toBeNull()
+        ->and($warehouse->required)->toBeTrue()
+        ->and($warehouse->description)->toBe('Which warehouse ships it, as a four-letter code.')
+        ->and($warehouse->schema->example)->toBe('TRN1');
+});
+
 it('puts rules on a query endpoint into the query string, not a body', function (): void {
     $perPage = bodyParam('orders.index', 'per_page');
 

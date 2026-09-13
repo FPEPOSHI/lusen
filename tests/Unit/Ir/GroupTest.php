@@ -11,6 +11,11 @@ function described(?string $description): Group
     return new Group('Onboarding', [Endpoint::make(HttpMethod::Get, 'onboarding')], $description);
 }
 
+it('slugs a name with letters the anchor cannot carry to their ascii base', function (): void {
+    // `Klientët` used to slug to `klient-t`, the ë simply gone.
+    expect((new Group('Klientët', version: 'v1'))->slug())->toBe('v1-klientet');
+});
+
 it('has no lede when nobody wrote a description', function (): void {
     expect(described(null)->lede())->toBeNull();
 });

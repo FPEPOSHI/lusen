@@ -71,6 +71,14 @@ final class FormRequestReader
     private static array $cache = [];
 
     /**
+     * Methods being read for a rule value, so a method that returns itself
+     * stops rather than recurses.
+     *
+     * @var array<string, true>
+     */
+    private static array $resolving = [];
+
+    /**
      * @return array<string, RuleSet> dot-notated field path => rules
      */
     public static function read(string $file, string $class): array
@@ -391,8 +399,17 @@ final class FormRequestReader
      */
     private static function ruleFromElement(Node $node, string $object): array
     {
+        // `'nuis' => $this->nuisRules()`: the rule lives in a method of the
+        // request or a trait it uses, which is how a field shared by several
+        // requests is written once. Read as nothing, the field vanished.
+        if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+            return self::rulesFromOwnMethod($node, $object);
+        }
+
         if ($node instanceof StaticCall) {
-            return self::ruleFromStaticCall($node, $object);
+            return self::isOwnMethod($node)
+                ? self::rulesFromOwnMethod($node, $object)
+                : self::ruleFromStaticCall($node, $object);
         }
 
         if ($node instanceof New_) {
@@ -405,6 +422,59 @@ final class FormRequestReader
 
         // Rule objects and closures carry no statically readable constraint.
         return [];
+    }
+
+    /**
+     * `self::`, `static::` and `parent::` name the request's own methods;
+     * anything else (`Rule::in`) is a rule builder.
+     */
+    private static function isOwnMethod(StaticCall $call): bool
+    {
+        return $call->class instanceof Node\Name
+            && in_array($call->class->toLowerString(), ['self', 'static', 'parent'], true);
+    }
+
+    /**
+     * The rules a method of the request returns, read off its first return.
+     *
+     * @param  MethodCall|NullsafeMethodCall|StaticCall  $call
+     * @return list<string>
+     */
+    private static function rulesFromOwnMethod(Node $call, string $object): array
+    {
+        if (! $call->name instanceof Node\Identifier) {
+            return [];
+        }
+
+        $target = self::callTarget($call, $object, $object);
+
+        if ($target === null) {
+            return [];
+        }
+
+        $key = strtolower($target.'::'.$call->name->toString());
+
+        if (isset(self::$resolving[$key])) {
+            return [];
+        }
+
+        self::$resolving[$key] = true;
+
+        try {
+            $method = Ast::declaredMethod($target, $call->name->toString());
+
+            foreach ($method === null ? [] : Ast::returns($method) as $return) {
+                $rules = $return->expr === null ? [] : self::ruleStrings($return->expr, $object);
+
+                if ($rules !== []) {
+                    return $rules;
+                }
+            }
+
+            return [];
+        } finally {
+            unset(self::$resolving[$key]);
+        }
     }
 
     /**

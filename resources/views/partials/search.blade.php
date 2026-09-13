@@ -9,14 +9,14 @@
      `aria-activedescendant` lets the arrow keys move through the results while
      focus stays in the field. --}}
 <form class="lusen-search" role="search" hidden data-lusen-search>
-    <label class="sr-only" for="lusen-search-input">Search the documentation</label>
+    <label class="sr-only" for="lusen-search-input">{{ \Lusen\Support\Labels::get('search') }}</label>
 
     <div class="lusen-search-field">
         <input id="lusen-search-input"
                type="search"
                autocomplete="off"
                spellcheck="false"
-               placeholder="Search…"
+               placeholder="{{ \Lusen\Support\Labels::get('search_placeholder') }}"
                role="combobox"
                aria-expanded="false"
                aria-controls="lusen-search-results"
@@ -30,5 +30,5 @@
     </div>
 
     <ul id="lusen-search-results" class="lusen-search-results" role="listbox" aria-label="Search results" hidden></ul>
-    <p class="lusen-search-empty" hidden>No matches.</p>
+    <p class="lusen-search-empty" hidden>{{ \Lusen\Support\Labels::get('no_matches') }}</p>
 </form>

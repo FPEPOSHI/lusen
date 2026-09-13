@@ -2,7 +2,7 @@
      worth navigating; two entries is a list, not a table of contents. --}}
 @if (count($contents ?? []) > 1)
     <nav aria-labelledby="toc-heading">
-        <h2 id="toc-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-500">On this page</h2>
+        <h2 id="toc-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ \Lusen\Support\Labels::get('on_this_page') }}</h2>
         <ul class="mt-3 space-y-1 border-l border-slate-200 dark:border-slate-800">
             @foreach ($contents as $heading)
                 <li>

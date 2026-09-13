@@ -44,7 +44,7 @@
 
         @if ($endpoint->deprecated)
             <span class="inline-flex items-center rounded bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
-                Deprecated
+                {{ \Lusen\Support\Labels::get('deprecated') }}
             </span>
         @endif
 
@@ -88,7 +88,7 @@
         {{-- Rendered as Markdown, not printed as text: a description written
              with a list or a code fence is written that way on purpose, and
              authors reach for Markdown here as soon as they notice it works. --}}
-        <div class="lusen-prose mt-2 max-w-2xl text-sm">{!! \Lusen\Support\MarkdownDocument::render($endpoint->description)->html !!}</div>
+        <div class="lusen-prose mt-2 max-w-2xl text-sm">{!! \Lusen\Support\MarkdownDocument::render(\Lusen\Support\Headings::demote($endpoint->description, 3))->html !!}</div>
     @endif
 
     @if ($spec->baseUrl)
@@ -105,7 +105,7 @@
              against the last character of the thing people are about to
              select, and it comes along with the copy. --}}
         <p class="mt-3 text-sm text-slate-500">
-            Full URL: <code class="font-mono"><span class="text-slate-500 dark:text-slate-400">{{ rtrim($spec->baseUrl, '/') }}</span><span class="font-semibold text-slate-700 dark:text-slate-300">{{ $endpoint->path() }}</span></code>
+            {{ \Lusen\Support\Labels::get('full_url') }}: <code class="font-mono"><span class="text-slate-500 dark:text-slate-400">{{ rtrim($spec->baseUrl, '/') }}</span><span class="font-semibold text-slate-700 dark:text-slate-300">{{ $endpoint->path() }}</span></code>
             {{-- Hidden until the script can actually copy, like every other
                  copy control here. It reads the URL out of the element beside
                  it rather than from an attribute, so switching the base URL
@@ -113,7 +113,7 @@
                  production while the page says sandbox is worse than no
                  button. --}}
             <button type="button" data-lusen-copy-url hidden
-                    class="ml-1 text-xs underline hover:text-slate-900 dark:hover:text-white">Copy</button>
+                    class="ml-1 text-xs underline hover:text-slate-900 dark:hover:text-white">{{ \Lusen\Support\Labels::get('copy') }}</button>
         </p>
     @endif
 
@@ -169,7 +169,7 @@
                      the column beside this one: what a field means is reference
                      and belongs with the parameters, what one looks like is an
                      example and belongs with the request. --}}
-                <h{{ $sectionLevel }} id="{{ \Lusen\Support\Outline::id($endpoint, 'Responses') }}" class="mt-6 scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">Responses</h{{ $sectionLevel }}>
+                <h{{ $sectionLevel }} id="{{ \Lusen\Support\Outline::id($endpoint, 'Responses') }}" class="mt-6 scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ \Lusen\Support\Labels::get('responses') }}</h{{ $sectionLevel }}>
 
                 <div class="mt-3 space-y-5">
                     @foreach ($endpoint->responses as $response)
@@ -185,7 +185,7 @@
                             @endif
 
                             @if ($response->examples === [] && $response->status === 204)
-                                <p class="mt-1 text-sm text-slate-500">No response body.</p>
+                                <p class="mt-1 text-sm text-slate-500">{{ \Lusen\Support\Labels::get('no_response_body') }}</p>
                             @endif
                         </div>
                     @endforeach
@@ -200,7 +200,7 @@
             {{-- The request example is the most load-bearing block on the page:
                  a reader copies it, and an agent reads it to learn the exact
                  shape of the call. It leads the column for that reason. --}}
-            <h{{ $sectionLevel }} id="{{ \Lusen\Support\Outline::id($endpoint, 'Example request') }}" class="scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">Example request</h{{ $sectionLevel }}>
+            <h{{ $sectionLevel }} id="{{ \Lusen\Support\Outline::id($endpoint, 'Example request') }}" class="scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ \Lusen\Support\Labels::get('example_request') }}</h{{ $sectionLevel }}>
 
             {{-- Driven by ui.snippets, so the config lists what is actually
                  rendered. Stacked and labelled, which is what reads with no
@@ -221,7 +221,7 @@
             @php($bodies = array_values(array_filter($endpoint->responses, fn ($response): bool => $response->examples !== [])))
 
             @if ($bodies !== [])
-                <h{{ $sectionLevel }} class="mt-6 scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">Example response</h{{ $sectionLevel }}>
+                <h{{ $sectionLevel }} class="mt-6 scroll-mt-8 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ \Lusen\Support\Labels::get('example_response') }}</h{{ $sectionLevel }}>
 
                 {{-- One status at a time where the script runs: an endpoint
                      that documents a 200, a 404 and a 422 otherwise puts two

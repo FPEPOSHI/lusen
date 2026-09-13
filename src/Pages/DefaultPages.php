@@ -14,6 +14,7 @@ use Lusen\Ir\Group;
 use Lusen\Ir\Page;
 use Lusen\Ir\Response;
 use Lusen\Ir\SecurityScheme;
+use Lusen\Support\Labels;
 use Lusen\Support\Snippets;
 use Lusen\Support\Versions;
 
@@ -99,7 +100,7 @@ final class DefaultPages
         // release of the documentation this is, and a more urgent one.
         if ($spec->isVersioned()) {
             $lines[] = '| API versions | '.implode(', ', array_map(
-                static fn (ApiVersion $version): string => "`{$version->name}` ({$version->status()})",
+                static fn (ApiVersion $version): string => "`{$version->name}` (".Labels::status($version->status()).')',
                 $spec->versions,
             )).' |';
         }
@@ -134,7 +135,7 @@ final class DefaultPages
                 // The display name, not the plain one: a versioned API has a
                 // Customers group per version, and a list naming both of them
                 // "Customers" is a list that answers nothing.
-                $lines[] = "- **{$spec->groupTitle($group)}** — {$summary} ({$count} ".($count === 1 ? 'endpoint' : 'endpoints').')';
+                $lines[] = "- **{$spec->groupTitle($group)}**".Labels::separator()."{$summary} ({$count} ".($count === 1 ? 'endpoint' : 'endpoints').')';
             }
 
             $lines[] = '';
@@ -199,7 +200,7 @@ final class DefaultPages
         foreach ($spec->versions as $version) {
             $note = $version->sunset === null
                 ? $version->status()
-                : "{$version->status()} — retires {$version->sunset}";
+                : Labels::status($version->status()).Labels::separator().Labels::get('retires', ['date' => $version->sunset]);
 
             $lines[] = sprintf(
                 '| `%s` | %s | %d |',

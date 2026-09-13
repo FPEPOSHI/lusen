@@ -12,6 +12,8 @@ use Lusen\Ir\Endpoint;
 use Lusen\Ir\Enums\ParameterLocation;
 use Lusen\Ir\Response;
 use Lusen\Ir\Schema;
+use Lusen\Support\Headings;
+use Lusen\Support\Labels;
 use Lusen\Support\SchemaFields;
 use Lusen\Support\Snippets;
 
@@ -63,12 +65,14 @@ final class Markdown
         }
 
         if ($endpoint->description !== null) {
-            $lines[] = $endpoint->description;
+            // A description written with its own headings sits under the
+            // operation, not beside it.
+            $lines[] = Headings::demote($endpoint->description, $level + 1);
             $lines[] = '';
         }
 
         if ($endpoint->deprecated) {
-            $lines[] = '**Deprecated.**';
+            $lines[] = '**'.Labels::get('deprecated').'.**';
             $lines[] = '';
         }
 
@@ -78,18 +82,18 @@ final class Markdown
         // Repeated on every endpoint on purpose: a retrieved fragment must
         // not send the reader looking for an "authentication" section.
         if ($baseUrl !== null) {
-            $lines[] = "Full URL: `{$baseUrl}{$endpoint->path()}`";
+            $lines[] = Labels::get('full_url').": `{$baseUrl}{$endpoint->path()}`";
             $lines[] = '';
         }
 
         if ($endpoint->version !== null) {
-            $lines[] = "API version: `{$endpoint->version}`.";
+            $lines[] = Labels::get('api_version').": `{$endpoint->version}`.";
             $lines[] = '';
         }
 
         $lines[] = $endpoint->authenticated
-            ? 'Authentication: required ('.($endpoint->securityScheme()?->phrase() ?? 'bearer token').').'
-            : 'Authentication: not required.';
+            ? Labels::get('authentication_required', ['scheme' => $endpoint->securityScheme()?->phrase() ?? 'bearer token'])
+            : Labels::get('authentication_not_required');
         $lines[] = '';
 
         foreach (ParameterLocation::cases() as $location) {
@@ -113,9 +117,9 @@ final class Markdown
         }
 
         $lines = [
-            str_repeat('#', $level).' '.ucfirst($location->value).' parameters',
+            str_repeat('#', $level).' '.Labels::get($location->value.'_parameters'),
             '',
-            '| Name | Type | Required | Description |',
+            sprintf('| %s | %s | %s | %s |', Labels::get('name'), Labels::get('type'), Labels::get('required'), Labels::get('description')),
             '| --- | --- | --- | --- |',
         ];
 
@@ -128,7 +132,7 @@ final class Markdown
                 '| `%s` | %s | %s | %s |',
                 $row['name'],
                 self::cell($row['type']),
-                $row['required'] ? 'yes' : 'no',
+                $row['required'] ? Labels::get('yes') : Labels::get('no'),
                 self::cell($row['description']),
             );
         }
@@ -144,7 +148,7 @@ final class Markdown
     public static function requestExample(Endpoint $endpoint, ?string $baseUrl, int $level = 4): array
     {
         return [
-            str_repeat('#', $level).' Example request',
+            str_repeat('#', $level).' '.Labels::get('example_request'),
             '',
             '```bash',
             Snippets::curl($endpoint, $baseUrl),
@@ -162,10 +166,10 @@ final class Markdown
             return [];
         }
 
-        $lines = [str_repeat('#', $level).' Responses', ''];
+        $lines = [str_repeat('#', $level).' '.Labels::get('responses'), ''];
 
         foreach ($endpoint->responses as $response) {
-            $lines[] = "**{$response->status}** — {$response->label()}";
+            $lines[] = "**{$response->status}**".Labels::separator().$response->label();
             $lines[] = '';
 
             // The schema is the point of extracting responses at all; without
@@ -198,7 +202,7 @@ final class Markdown
             return [];
         }
 
-        $lines = [self::heading('API versions', $level), '', '| Version | Status | Endpoints |', '| --- | --- | --- |'];
+        $lines = [self::heading(Labels::get('api_versions'), $level), '', sprintf('| %s | %s | %s |', Labels::get('version_word'), Labels::get('status'), Labels::get('endpoints')), '| --- | --- | --- |'];
 
         foreach ($spec->versions as $version) {
             $lines[] = sprintf(
@@ -214,8 +218,7 @@ final class Markdown
         $lines[] = '';
 
         if ($current !== null) {
-            $lines[] = "Write new integrations against `{$current->name}`. "
-                .'Every endpoint below states the version it belongs to, and any endpoint with a newer edition links to it.';
+            $lines[] = Labels::get('write_against', ['version' => $current->name]).' '.Labels::get('versions_note');
             $lines[] = '';
         }
 
@@ -242,7 +245,7 @@ final class Markdown
             return [];
         }
 
-        $lines = ["Changed since `{$from}`:", ''];
+        $lines = [Labels::get('changed_since', ['version' => $from]), ''];
 
         foreach (Severity::cases() as $severity) {
             foreach ($changes as $change) {
@@ -258,10 +261,10 @@ final class Markdown
     private static function versionStatus(ApiVersion $version): string
     {
         if ($version->sunset !== null) {
-            return "deprecated — retires {$version->sunset}";
+            return Labels::status('deprecated').Labels::separator().Labels::get('retires', ['date' => $version->sunset]);
         }
 
-        return $version->status();
+        return Labels::status($version->status());
     }
 
     /**
@@ -280,8 +283,8 @@ final class Markdown
 
         return [
             $url === null
-                ? "**A newer version of this operation exists**: {$call}."
-                : "**A newer version of this operation exists**: [{$call}]({$url}).",
+                ? '**'.Labels::get('newer_version')."**: {$call}."
+                : '**'.Labels::get('newer_version')."**: [{$call}]({$url}).",
             '',
         ];
     }
@@ -295,7 +298,7 @@ final class Markdown
             return [];
         }
 
-        $lines = ['| Field | Type | Description |', '| --- | --- | --- |'];
+        $lines = [sprintf('| %s | %s | %s |', Labels::get('field'), Labels::get('type'), Labels::get('description')), '| --- | --- | --- |'];
 
         foreach (SchemaFields::flatten($schema) as $row) {
             $lines[] = sprintf(

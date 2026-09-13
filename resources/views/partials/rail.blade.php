@@ -15,7 +15,7 @@
 
     @if ($markdownHref ?? null)
         <div class="{{ count($contents) > 1 ? 'mt-8' : '' }}">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">This page</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ \Lusen\Support\Labels::get('this_page') }}</h2>
 
             {{-- One row until there is a margin to stack it in: below the
                  rail breakpoint this sits between the title and the first

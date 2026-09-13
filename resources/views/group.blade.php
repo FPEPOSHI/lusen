@@ -15,7 +15,7 @@
         </ol>
     </nav>
 
-    <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{{ $group->displayName() }}</h1>
+    <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{{ $spec->groupTitle($group) }}</h1>
 
     {{-- Rendered as Markdown for the same reason an endpoint's description is:
          this is the copy an author writes for a reader who has never seen the
@@ -23,7 +23,7 @@
          worth writing. Printed raw it puts asterisks on the landing page most
          likely to be somebody's first. --}}
     @if ($group->description)
-        <div class="lusen-prose mt-3 max-w-2xl">{!! \Lusen\Support\MarkdownDocument::render($group->description)->html !!}</div>
+        <div class="lusen-prose mt-3 max-w-2xl">{!! \Lusen\Support\MarkdownDocument::render(\Lusen\Support\Headings::demote($group->description, 2))->html !!}</div>
     @endif
 
     {{-- Repeated here rather than linked: a page has to stand alone, and
@@ -31,18 +31,18 @@
     <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
         @if ($group->version)
             <div class="flex gap-2">
-                <dt class="text-slate-500">API version</dt>
+                <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('api_version') }}</dt>
                 <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->apiVersion($group->version)?->label() ?? $group->version }}</dd>
             </div>
         @endif
         @if ($spec->baseUrl)
             <div class="flex gap-2">
-                <dt class="text-slate-500">Base URL</dt>
+                <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('base_url') }}</dt>
                 <dd class="font-mono text-slate-900 dark:text-white">{{ $spec->baseUrl }}</dd>
             </div>
         @endif
         <div class="flex gap-2">
-            <dt class="text-slate-500">Operations</dt>
+            <dt class="text-slate-500">{{ \Lusen\Support\Labels::get('operations') }}</dt>
             <dd class="font-mono text-slate-900 dark:text-white">{{ count($group->endpoints) }}</dd>
         </div>
     </dl>
@@ -58,7 +58,7 @@
 
         <div class="min-w-0 xl:col-start-1 xl:row-start-1">
             <section aria-labelledby="{{ $group->slug() }}-operations">
-                <h2 id="{{ $group->slug() }}-operations" class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">Operations</h2>
+                <h2 id="{{ $group->slug() }}-operations" class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ \Lusen\Support\Labels::get('operations') }}</h2>
 
                 <ul class="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
                     @foreach ($group->endpoints as $endpoint)
@@ -69,7 +69,7 @@
                                 <code class="font-mono text-sm text-slate-900 dark:text-white">{{ $endpoint->path() }}</code>
                                 <span class="text-sm text-slate-600 dark:text-slate-400">{{ $endpoint->summary }}</span>
                                 @if ($endpoint->deprecated)
-                                    <span class="text-xs font-medium text-rose-700 dark:text-rose-400">Deprecated</span>
+                                    <span class="text-xs font-medium text-rose-700 dark:text-rose-400">{{ \Lusen\Support\Labels::get('deprecated') }}</span>
                                 @endif
                             </a>
                         </li>
