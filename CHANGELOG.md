@@ -54,6 +54,31 @@ All notable changes to this project are documented here.
 
 - Slugs are transliterated first: `Klientët` used to anchor as `klient-t`.
 
+- **"Changed since `v1`" was a list of sentences.** Nine lines each saying
+  "no longer accepts the body parameter x" are nine things to hold in your
+  head while comparing them to the parameter table underneath. The same nine
+  are a table now, with a column per version, so a field that changed shape
+  shows both shapes at once. `Change` carries the two sides as well as the
+  sentence, so `lusen:diff --json` hands a script the pair rather than English
+  to parse. The endpoint's Markdown twin and `llms-full.txt` show the same
+  table, because a model may retrieve either.
+
+- **The HTML pages still printed `base_url`.** Naming servers stopped the
+  Markdown, llms.txt and the OpenAPI document printing the build's own origin,
+  which is APP_URL and therefore localhost on a laptop, but the views were
+  reading it directly: the full URL, the code snippets, the fact tables and
+  the playground all kept it. The base-URL switcher had it worse - the script
+  rewrites examples *from* its first option, which was that origin, so
+  choosing a server rewrote nothing and the playground sent every request to
+  whatever host the docs were built on. It lists the configured servers now,
+  first one first, which is the one the pages print.
+
+- **The enhancement script shipped 411 of its lines twice.** Search, the
+  snippet tabs and the base-URL switcher were in the file two times over;
+  JavaScript hoists function declarations and the later one wins, so nothing
+  misbehaved and every reader downloaded 15 KB of the 49 KB script for
+  nothing. A test now asserts each function is declared once.
+
 ### Added
 
 - **A 401 on every authenticated endpoint** that does not document one, with
@@ -68,6 +93,17 @@ All notable changes to this project are documented here.
 - **`description` may name a Markdown file**, so the landing text of the
   OpenAPI document and the site is written once; a page's front matter is
   dropped.
+
+- **A version switcher in the sidebar.** Two versions in one sidebar is the
+  whole API in one document, which is what a crawler and a reader without
+  JavaScript should get, and twice the list for somebody integrating against
+  one of them. The switcher scopes the sidebar to one version - and because
+  scoping alone would leave the sidebar saying `v2` over a `v1` page, choosing
+  also goes to that version of whatever is open: the same operation where
+  there is one, paired the way supersession pairs them, else the same group,
+  else where that version starts. The page's own version beats the remembered
+  choice. It starts hidden and the markup still carries every version under a
+  heading each, so nothing is lost with the script off.
 
 ## 0.7.1 — 2026-09-10
 

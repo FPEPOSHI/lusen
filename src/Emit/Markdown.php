@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Lusen\Emit;
 
 use Lusen\Diff\Change;
-use Lusen\Diff\Severity;
+use Lusen\Diff\SpecDiff;
 use Lusen\Ir\ApiSpec;
 use Lusen\Ir\ApiVersion;
 use Lusen\Ir\Endpoint;
@@ -77,7 +77,7 @@ final class Markdown
         }
 
         $lines = [...$lines, ...self::supersession($successor, $successorUrl)];
-        $lines = [...$lines, ...self::changes($changes, $changedFrom)];
+        $lines = [...$lines, ...self::changes($changes, $changedFrom, $endpoint->version)];
 
         // Repeated on every endpoint on purpose: a retrieved fragment must
         // not send the reader looking for an "authentication" section.
@@ -239,7 +239,7 @@ final class Markdown
      * @param  list<Change>  $changes
      * @return list<string>
      */
-    private static function changes(array $changes, ?string $from): array
+    private static function changes(array $changes, ?string $from, ?string $to): array
     {
         if ($changes === [] || $from === null) {
             return [];
@@ -247,12 +247,19 @@ final class Markdown
 
         $lines = [Labels::get('changed_since', ['version' => $from]), ''];
 
-        foreach (Severity::cases() as $severity) {
-            foreach ($changes as $change) {
-                if ($change->severity === $severity) {
-                    $lines[] = "- {$change->detail}";
-                }
-            }
+        // The same table the page shows, for the same reason: a model
+        // retrieving this file has to be able to answer "what do I change in
+        // my request" without reassembling nine sentences into a comparison.
+        $lines[] = sprintf('| %s | %s | %s |', Labels::get('what_changed'), $from, $to ?? '');
+        $lines[] = '| --- | --- | --- |';
+
+        foreach (SpecDiff::ordered($changes) as $change) {
+            $lines[] = sprintf(
+                '| %s | %s | %s |',
+                self::cell($change->target ?? $change->detail),
+                self::cell($change->before ?? '—'),
+                self::cell($change->after ?? '—'),
+            );
         }
 
         return [...$lines, ''];

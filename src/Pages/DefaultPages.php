@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Lusen\Pages;
 
-use Lusen\Diff\Severity;
+use Lusen\Diff\SpecDiff;
 use Lusen\Diff\VersionDiff;
 use Lusen\Ir\ApiSpec;
 use Lusen\Ir\ApiVersion;
@@ -337,12 +337,8 @@ final class DefaultPages
             $lines[] = "- `{$endpoint->method->value} {$endpoint->path()}`"
                 .($endpoint->summary === null ? '' : " — {$endpoint->summary}");
 
-            foreach (Severity::cases() as $severity) {
-                foreach ($changed[$key] as $change) {
-                    if ($change->severity === $severity) {
-                        $lines[] = "  - {$change->detail}";
-                    }
-                }
+            foreach (SpecDiff::ordered($changed[$key]) as $change) {
+                $lines[] = "  - {$change->detail}";
             }
         }
 

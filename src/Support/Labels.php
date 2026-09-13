@@ -54,6 +54,7 @@ final class Labels
         'write_against' => 'Write new integrations against `:version`.',
         'versions_note' => 'Every endpoint below states the version it belongs to, and any endpoint with a newer edition links to it.',
         'changed_since' => 'Changed since `:version`:',
+        'what_changed' => 'What changed',
         'newer_version' => 'A newer version of this operation exists',
         'operations' => 'Operations',
         'machine_readable' => 'Machine-readable',

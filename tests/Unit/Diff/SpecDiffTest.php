@@ -317,3 +317,72 @@ it('counts what it found, by severity', function (): void {
     expect(SpecDiff::tally($changes))->toBe(['breaking' => 1, 'additive' => 1, 'notice' => 1])
         ->and(SpecDiff::breaks($changes))->toBeTrue();
 });
+
+it('carries the two sides of a change, not only the sentence about it', function (): void {
+    $change = firstChange(
+        diffSpec(diffEndpoint()->with(parameters: [
+            new Parameter('payment_method', ParameterLocation::Body, Schema::string(), required: true),
+        ])),
+        diffSpec(diffEndpoint()),
+    );
+
+    // The sentence says the parameter's name because the endpoint is already
+    // its subject; the row says where the parameter goes, because a column
+    // has no subject beside it and `id` in the path is not `id` in the query.
+    expect($change->target)->toBe('body `payment_method`')
+        ->and($change->before)->toBe('string, required')
+        // Nothing on the other side: the parameter is gone.
+        ->and($change->after)->toBeNull()
+        ->and($change->detail)->toBe('no longer accepts the body parameter `payment_method`');
+});
+
+it('reads a retyped field as one shape becoming another', function (): void {
+    $change = firstChange(
+        diffSpec(diffEndpoint()->with(responses: [
+            new Response(200, schema: Schema::object(['total' => Schema::integer()])),
+        ])),
+        diffSpec(diffEndpoint()->with(responses: [
+            new Response(200, schema: Schema::object(['total' => Schema::string()])),
+        ])),
+    );
+
+    expect($change->target)->toBe('200 `total`')
+        ->and($change->before)->toBe('integer')
+        ->and($change->after)->toBe('string');
+});
+
+it('says which side an endpoint-wide fact was on', function (): void {
+    $change = firstChange(
+        diffSpec(diffEndpoint()->with(authenticated: true)),
+        diffSpec(diffEndpoint()),
+    );
+
+    // Never a dash for this one: the endpoint has an answer on both sides, and
+    // a blank cell would read as "nobody knows" rather than "open to anyone".
+    expect($change->target)->toBe('Authentication')
+        ->and($change->before)->toBe('required')
+        ->and($change->after)->toBe('not required');
+});
+
+it('orders changes by what they cost, keeping the order they were found in', function (): void {
+    $changes = SpecDiff::ordered(SpecDiff::between(
+        diffSpec(diffEndpoint()->with(parameters: [
+            new Parameter('a', ParameterLocation::Body, Schema::string(), required: true),
+            new Parameter('b', ParameterLocation::Body, Schema::string(), required: true),
+        ])),
+        diffSpec(diffEndpoint()->with(deprecated: true, parameters: [
+            new Parameter('c', ParameterLocation::Body, Schema::string()),
+        ])),
+    ));
+
+    expect(kinds($changes))->toBe([
+        // Breaking first: between two versions that grade is the migration.
+        'parameter.removed',
+        'parameter.removed',
+        'parameter.added',
+        'endpoint.deprecated',
+    ])
+        // Stable within a grade, so `a` still comes before `b`.
+        ->and($changes[0]->target)->toBe('body `a`')
+        ->and($changes[1]->target)->toBe('body `b`');
+});

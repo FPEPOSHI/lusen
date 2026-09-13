@@ -576,14 +576,30 @@
     
     
     
-            <div class="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800/50">
+            
+        
+        <div class="mt-4 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800/50">
             <p class="font-medium text-slate-900 dark:text-white">
-                Changed since <code class="font-mono">v1</code>
+                Changed since <code>v1</code>:
             </p>
 
-            <ul class="mt-1 space-y-1 text-slate-600 dark:text-slate-400">
-                                                                                                                                                                        <li>accepts a new optional query parameter <code>q</code></li>
-                                                                                                                                                        </ul>
+            <table class="mt-2 w-full text-left">
+                <thead>
+                    <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 dark:border-slate-700">
+                        <th scope="col" class="py-2 pr-4 font-medium">What changed</th>
+                        <th scope="col" class="py-2 pr-4 font-mono font-medium">v1</th>
+                        <th scope="col" class="py-2 font-mono font-medium">v2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                            <tr class="border-b border-slate-200/70 last:border-0 dark:border-slate-700/60">
+                            <th scope="row" class="py-2 pr-4 text-left font-normal text-slate-900 [&_code]:font-mono dark:text-white">query <code>q</code></th>
+                            
+                            <td class="py-2 pr-4 text-slate-600 dark:text-slate-400">—</td>
+                            <td class="py-2 text-slate-600 dark:text-slate-400">string, maxLength 120, optional</td>
+                        </tr>
+                                    </tbody>
+            </table>
         </div>
     
     <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start xl:gap-8">

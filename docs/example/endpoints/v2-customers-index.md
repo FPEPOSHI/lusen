@@ -19,7 +19,9 @@ Returns a paginated list of customers, newest first. Use `status` to narrow the 
 
 Changed since `v1`:
 
-- accepts a new optional query parameter `q`
+| What changed | v1 | v2 |
+| --- | --- | --- |
+| query `q` | — | string, maxLength 120, optional |
 
 Full URL: `https://api.acme.example/api/v2/customers`
 

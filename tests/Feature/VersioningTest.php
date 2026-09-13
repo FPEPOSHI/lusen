@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Route;
 use Lusen\Emit\Contracts\Renderer;
 use Lusen\Emit\HtmlEmitter;
 use Lusen\Ir\ApiSpec;
+use Lusen\Ir\Enums\ParameterLocation;
+use Lusen\Ir\Parameter;
+use Lusen\Ir\Schema;
 use Lusen\SpecBuilder;
 use Lusen\Support\Links;
 use Lusen\Tests\Fixtures\OrderController;
@@ -185,6 +188,30 @@ it('heads each run of sidebar groups with its version and standing', function ()
     // One heading per version, not a "(v1)" suffix on every group label.
     expect($html)->toMatch('/<span[^>]*>\s*v2\s*<\/span>/')
         ->toMatch('/<span[^>]*>\s*v1 \(deprecated\)\s*<\/span>/');
+});
+
+it('puts the two editions of a changed operation in columns', function (): void {
+    // Real Blade over the pair VersionDiffTest compares. A list of sentences
+    // each saying "no longer accepts the body parameter x" is nine things to
+    // hold in your head while reading the parameter table underneath; the same
+    // nine as rows are one column to run an eye down.
+    $spec = versionSpec(
+        v1Parameters: [new Parameter('payment_method', ParameterLocation::Body, Schema::string(), required: true)],
+        v2Parameters: [new Parameter('payment_methods', ParameterLocation::Body, Schema::arrayOf(Schema::string()), required: true)],
+    );
+
+    $html = (new HtmlEmitter(app(Renderer::class), new Links('/docs', static: true)))
+        ->endpoint($spec->endpoint('v2.orders.store'), $spec);
+
+    expect($html)->toContain('Changed since <code>v1</code>')
+        // The versions are the column headings: "before" and "after" name
+        // nothing a reader can look up.
+        ->toContain('>v1</th>')
+        ->toContain('>v2</th>')
+        ->toContain('body <code>payment_method</code>')
+        ->toContain('string, required')
+        // The side a thing was not on.
+        ->toContain('—');
 });
 
 it('puts a version switcher above the sidebar groups', function (): void {

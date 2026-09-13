@@ -66,7 +66,7 @@ final class SpecDiff
                     'endpoint.removed',
                     self::subject($endpoint),
                     'is no longer documented',
-                );
+                )->between('Endpoint', 'documented', 'not documented');
 
                 continue;
             }
@@ -76,7 +76,7 @@ final class SpecDiff
                     'endpoint.renamed',
                     self::subject($endpoint),
                     "changed id from `{$id}` to `{$newId}` - every anchor, operationId and citation on the old one breaks",
-                );
+                )->between('Endpoint id', $id, $newId);
             }
 
             $changes = [...$changes, ...self::endpoint($endpoint, $new[$newId])];
@@ -86,7 +86,8 @@ final class SpecDiff
 
         foreach ($new as $id => $endpoint) {
             if (! isset($old[$id]) && ! in_array($id, $claimed, true)) {
-                $changes[] = Change::additive('endpoint.added', self::subject($endpoint), 'is newly documented');
+                $changes[] = Change::additive('endpoint.added', self::subject($endpoint), 'is newly documented')
+                    ->between('Endpoint', 'not documented', 'documented');
             }
         }
 
@@ -108,6 +109,27 @@ final class SpecDiff
         }
 
         return false;
+    }
+
+    /**
+     * Breaking first, then additive, then notices: the order a reader
+     * migrating has to do the work in.
+     *
+     * Every surface that prints a list of changes wants this, and each of them
+     * used to get it by looping over the severities and then over the changes
+     * inside each - which is fine for a list and unwritable for a table.
+     *
+     * @param  list<Change>  $changes
+     * @return list<Change>
+     */
+    public static function ordered(array $changes): array
+    {
+        // usort is stable, so changes of one grade stay in the order they were
+        // found: parameters before responses, and fields in schema order.
+        usort($changes, static fn (Change $a, Change $b): int => array_search($a->severity, Severity::cases(), true)
+            <=> array_search($b->severity, Severity::cases(), true));
+
+        return $changes;
     }
 
     /**
@@ -147,7 +169,8 @@ final class SpecDiff
         $changes = [];
 
         if (! $before->authenticated && $after->authenticated) {
-            $changes[] = Change::breaking('endpoint.authenticated', $subject, 'now requires authentication');
+            $changes[] = Change::breaking('endpoint.authenticated', $subject, 'now requires authentication')
+                ->between('Authentication', 'not required', 'required');
         }
 
         if ($before->authenticated && ! $after->authenticated) {
@@ -155,13 +178,14 @@ final class SpecDiff
                 'endpoint.public',
                 $subject,
                 'no longer requires authentication - it is now open to anyone who finds it',
-            );
+            )->between('Authentication', 'required', 'not required');
         }
 
         $changes = [...$changes, ...self::scopes($before, $after, $subject)];
 
         if (! $before->deprecated && $after->deprecated) {
-            $changes[] = Change::notice('endpoint.deprecated', $subject, 'is now deprecated');
+            $changes[] = Change::notice('endpoint.deprecated', $subject, 'is now deprecated')
+                ->between('Deprecated', 'no', 'yes');
         }
 
         return [
@@ -185,11 +209,13 @@ final class SpecDiff
         $new = array_map(static fn ($version): string => $version->name, $after->versions);
 
         foreach (array_diff($old, $new) as $gone) {
-            $changes[] = Change::breaking('version.removed', $gone, 'is no longer served');
+            $changes[] = Change::breaking('version.removed', $gone, 'is no longer served')
+                ->between("Version {$gone}", 'served', 'not served');
         }
 
         foreach (array_diff($new, $old) as $added) {
-            $changes[] = Change::additive('version.added', $added, 'is newly served');
+            $changes[] = Change::additive('version.added', $added, 'is newly served')
+                ->between("Version {$added}", 'not served', 'served');
         }
 
         if ($before->baseUrl !== $after->baseUrl && $after->baseUrl !== null) {
@@ -197,7 +223,7 @@ final class SpecDiff
                 'spec.baseUrl',
                 $before->title,
                 "base URL moved from `{$before->baseUrl}` to `{$after->baseUrl}`",
-            );
+            )->between('Base URL', $before->baseUrl, $after->baseUrl);
         }
 
         return $changes;
@@ -215,6 +241,10 @@ final class SpecDiff
                 'endpoint.moved',
                 self::subject($after),
                 'moved from `'.$before->method->value.' '.$before->path().'`',
+            )->between(
+                'Route',
+                $before->method->value.' '.$before->path(),
+                $after->method->value.' '.$after->path(),
             );
         }
 
@@ -235,11 +265,12 @@ final class SpecDiff
                 'scope.required',
                 $subject,
                 "now requires the `{$added}` scope - existing tokens without it are refused",
-            );
+            )->between("Scope `{$added}`", 'not required', 'required');
         }
 
         foreach (array_diff($old, $new) as $dropped) {
-            $changes[] = Change::additive('scope.dropped', $subject, "no longer requires the `{$dropped}` scope");
+            $changes[] = Change::additive('scope.dropped', $subject, "no longer requires the `{$dropped}` scope")
+                ->between("Scope `{$dropped}`", 'required', 'not required');
         }
 
         return $changes;
@@ -260,7 +291,7 @@ final class SpecDiff
                     'parameter.removed',
                     $subject,
                     "no longer accepts the {$parameter->in->value} parameter `{$parameter->name}`",
-                );
+                )->between(self::where($parameter), self::shape($parameter), null);
 
                 continue;
             }
@@ -275,9 +306,10 @@ final class SpecDiff
 
             $where = "{$parameter->in->value} parameter `{$parameter->name}`";
 
-            $changes[] = $parameter->required
+            $changes[] = ($parameter->required
                 ? Change::breaking('parameter.added', $subject, "requires a new {$where}")
-                : Change::additive('parameter.added', $subject, "accepts a new optional {$where}");
+                : Change::additive('parameter.added', $subject, "accepts a new optional {$where}")
+            )->between(self::where($parameter), null, self::shape($parameter));
         }
 
         return $changes;
@@ -289,21 +321,31 @@ final class SpecDiff
     private static function parameter(Parameter $before, Parameter $after, string $subject): array
     {
         $name = "`{$after->name}`";
+        // The sentence says the parameter's name, because the endpoint it
+        // belongs to is already the subject. A column has no subject beside
+        // it, so the row says where the parameter goes as well.
+        $where = self::where($after);
         $changes = [];
 
         if (! $before->required && $after->required) {
-            $changes[] = Change::breaking('parameter.required', $subject, "{$name} is now required");
+            $changes[] = Change::breaking('parameter.required', $subject, "{$name} is now required")
+                ->between($where, 'optional', 'required');
         }
 
         if ($before->required && ! $after->required) {
-            $changes[] = Change::additive('parameter.optional', $subject, "{$name} is now optional");
+            $changes[] = Change::additive('parameter.optional', $subject, "{$name} is now optional")
+                ->between($where, 'required', 'optional');
         }
 
         if (! $before->deprecated && $after->deprecated) {
-            $changes[] = Change::notice('parameter.deprecated', $subject, "{$name} is now deprecated");
+            $changes[] = Change::notice('parameter.deprecated', $subject, "{$name} is now deprecated")
+                ->between($where, 'in use', 'deprecated');
         }
 
-        return [...$changes, ...self::schema($before->schema, $after->schema, $subject, $name, request: true)];
+        return [
+            ...$changes,
+            ...self::schema($before->schema, $after->schema, $subject, $name, request: true, target: $where),
+        ];
     }
 
     /**
@@ -320,9 +362,10 @@ final class SpecDiff
                 // A documented error going missing is almost always the docs
                 // drifting, not the API refusing to return it any more. A
                 // success status is the response people wrote code against.
-                $changes[] = $response->isSuccess()
+                $changes[] = ($response->isSuccess()
                     ? Change::breaking('response.removed', $subject, "no longer returns {$status}")
-                    : Change::notice('response.undocumented', $subject, "no longer documents {$status}");
+                    : Change::notice('response.undocumented', $subject, "no longer documents {$status}")
+                )->between((string) $status, 'documented', 'not documented');
 
                 continue;
             }
@@ -332,7 +375,8 @@ final class SpecDiff
 
         foreach ($new as $status => $response) {
             if (! isset($old[$status])) {
-                $changes[] = Change::additive('response.added', $subject, "now documents {$status}");
+                $changes[] = Change::additive('response.added', $subject, "now documents {$status}")
+                    ->between((string) $status, 'not documented', 'documented');
             }
         }
 
@@ -352,12 +396,13 @@ final class SpecDiff
                 'response.contentType',
                 $subject,
                 "{$status} now returns `{$after->contentType}` rather than `{$before->contentType}`",
-            );
+            )->between("{$status} content type", $before->contentType, $after->contentType);
         }
 
         if ($before->schema === null || $after->schema === null) {
             if ($before->schema !== null) {
-                $changes[] = Change::notice('response.shape', $subject, "{$status} no longer describes a body");
+                $changes[] = Change::notice('response.shape', $subject, "{$status} no longer describes a body")
+                    ->between("{$status} body", 'documented', 'not documented');
             }
 
             return $changes;
@@ -372,7 +417,7 @@ final class SpecDiff
                     'response.field.removed',
                     $subject,
                     "{$status} no longer returns `{$path}`",
-                );
+                )->between("{$status} `{$path}`", $field['schema']->label(), null);
 
                 continue;
             }
@@ -385,7 +430,8 @@ final class SpecDiff
 
         foreach ($new as $path => $field) {
             if (! isset($old[$path])) {
-                $changes[] = Change::additive('response.field.added', $subject, "{$status} now returns `{$path}`");
+                $changes[] = Change::additive('response.field.added', $subject, "{$status} now returns `{$path}`")
+                    ->between("{$status} `{$path}`", null, $field['schema']->label());
             }
         }
 
@@ -401,8 +447,15 @@ final class SpecDiff
      *
      * @return list<Change>
      */
-    private static function schema(Schema $before, Schema $after, string $subject, string $name, bool $request): array
-    {
+    private static function schema(
+        Schema $before,
+        Schema $after,
+        string $subject,
+        string $name,
+        bool $request,
+        ?string $target = null,
+    ): array {
+        $target ??= $name;
         $changes = [];
 
         if ($before->type !== $after->type || $before->format !== $after->format) {
@@ -412,38 +465,47 @@ final class SpecDiff
             // Either side unknown means the extractors learned something or
             // forgot something, not that the API changed. Failing a build on
             // that would punish adding a cast to a model.
-            $changes[] = $before->type === SchemaType::Any || $after->type === SchemaType::Any
+            $changes[] = ($before->type === SchemaType::Any || $after->type === SchemaType::Any
                 ? Change::notice('schema.typed', $subject, "{$name} is now `{$to}` rather than `{$from}`")
-                : Change::breaking('schema.type', $subject, "{$name} changed from `{$from}` to `{$to}`");
+                : Change::breaking('schema.type', $subject, "{$name} changed from `{$from}` to `{$to}`")
+            )->between($target, $from, $to);
         }
 
         if ($before->nullable !== $after->nullable) {
             $widening = $request ? $after->nullable : ! $after->nullable;
+            $sentence = "{$name} is now ".($after->nullable ? 'nullable' : 'never null');
 
-            $changes[] = $widening
-                ? Change::additive('schema.nullable', $subject, "{$name} is now ".($after->nullable ? 'nullable' : 'never null'))
-                : Change::breaking('schema.nullable', $subject, "{$name} is now ".($after->nullable ? 'nullable' : 'never null'));
+            $changes[] = ($widening
+                ? Change::additive('schema.nullable', $subject, $sentence)
+                : Change::breaking('schema.nullable', $subject, $sentence)
+            )->between(
+                $target,
+                $before->nullable ? 'nullable' : 'never null',
+                $after->nullable ? 'nullable' : 'never null',
+            );
         }
 
         foreach (array_diff(self::enum($before), self::enum($after)) as $gone) {
-            $changes[] = $request
+            $changes[] = ($request
                 ? Change::breaking('schema.enum', $subject, "{$name} no longer accepts `{$gone}`")
-                : Change::notice('schema.enum', $subject, "{$name} no longer returns `{$gone}`");
+                : Change::notice('schema.enum', $subject, "{$name} no longer returns `{$gone}`")
+            )->between("{$target} values", $gone, null);
         }
 
         foreach (array_diff(self::enum($after), self::enum($before)) as $added) {
-            $changes[] = $request
+            $changes[] = ($request
                 ? Change::additive('schema.enum', $subject, "{$name} also accepts `{$added}`")
-                : Change::notice('schema.enum', $subject, "{$name} can now return `{$added}` - a client matching on the old set will not know it");
+                : Change::notice('schema.enum', $subject, "{$name} can now return `{$added}` - a client matching on the old set will not know it")
+            )->between("{$target} values", null, $added);
         }
 
-        return [...$changes, ...self::constraints($before, $after, $subject, $name)];
+        return [...$changes, ...self::constraints($before, $after, $subject, $name, $target)];
     }
 
     /**
      * @return list<Change>
      */
-    private static function constraints(Schema $before, Schema $after, string $subject, string $name): array
+    private static function constraints(Schema $before, Schema $after, string $subject, string $name, string $target): array
     {
         $changes = [];
 
@@ -461,9 +523,10 @@ final class SpecDiff
 
             $tighter = in_array($key, self::UPPER_BOUNDS, true) ? $new < $old : $new > $old;
 
-            $changes[] = $tighter
+            $changes[] = ($tighter
                 ? Change::breaking('schema.constraint', $subject, "{$name} tightened {$key} from {$old} to {$new}")
-                : Change::additive('schema.constraint', $subject, "{$name} relaxed {$key} from {$old} to {$new}");
+                : Change::additive('schema.constraint', $subject, "{$name} relaxed {$key} from {$old} to {$new}")
+            )->between("{$target} {$key}", (string) $old, (string) $new);
         }
 
         $old = $before->constraints['pattern'] ?? null;
@@ -474,7 +537,7 @@ final class SpecDiff
                 'schema.constraint',
                 $subject,
                 "{$name} now has to match `{$new}`",
-            );
+            )->between("{$target} pattern", is_string($old) ? $old : null, $new);
         }
 
         return $changes;
@@ -569,6 +632,28 @@ final class SpecDiff
             static fn (string|int|float|bool $value): string => is_bool($value) ? ($value ? 'true' : 'false') : (string) $value,
             $schema->enum,
         );
+    }
+
+    /**
+     * Where a parameter goes and what it is called: "body `payment_method`".
+     *
+     * The sentences say only the name, because the endpoint they belong to is
+     * already the subject of the sentence. A table cell has no subject beside
+     * it, and `id` in the path and `id` in the query are two parameters.
+     */
+    private static function where(Parameter $parameter): string
+    {
+        return $parameter->in->value." `{$parameter->name}`";
+    }
+
+    /**
+     * How a parameter reads in a column: its shape, and whether it has to be
+     * sent at all - which is half of what changes when a version rewrites a
+     * request body.
+     */
+    private static function shape(Parameter $parameter): string
+    {
+        return $parameter->schema->label().($parameter->required ? ', required' : ', optional');
     }
 
     private static function route(Endpoint $endpoint): string

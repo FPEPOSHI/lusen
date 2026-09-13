@@ -81,6 +81,25 @@ it('carries the version and the successor in the markdown front matter', functio
         ->toContain('[`GET /api/v2/users`](/docs/endpoints/v2-users-index.md)');
 });
 
+it('puts the two editions of a changed operation in columns', function (): void {
+    // versionSpec() is the pair VersionDiffTest compares: one operation, two
+    // versions, differing only in what is passed here.
+    $spec = versionSpec(
+        v1Parameters: [new Parameter('payment_method', ParameterLocation::Body, Schema::string(), required: true)],
+        v2Parameters: [new Parameter('payment_methods', ParameterLocation::Body, Schema::arrayOf(Schema::string()), required: true)],
+    );
+
+    $markdown = (new MarkdownEmitter(versionedLinks()))->endpoint($spec->endpoint('v2.orders.store'), $spec);
+
+    // The same table the HTML page shows. A model retrieving this file has to
+    // be able to answer "what do I change in my request" without reassembling
+    // a list of sentences into a comparison.
+    expect($markdown)->toContain('Changed since `v1`:')
+        ->toContain('| What changed | v1 | v2 |')
+        ->toContain('| body `payment_method` | string, required | — |')
+        ->toContain('| body `payment_methods` | — | array, required |');
+});
+
 it('says nothing about a successor an endpoint does not have', function (): void {
     $spec = versionedFixtureSpec();
     $markdown = (new MarkdownEmitter(versionedLinks()))->endpoint($spec->endpoint('v2.users.index'), $spec);

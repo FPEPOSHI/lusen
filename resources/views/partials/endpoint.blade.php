@@ -125,20 +125,40 @@
     @php($sinceLast = \Lusen\Diff\VersionDiff::forEndpoint($spec, $endpoint))
 
     @if ($sinceLast !== [])
-        <div class="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800/50">
+        @php($sinceFrom = \Lusen\Diff\VersionDiff::previousVersion($spec, $endpoint->version))
+
+        {{-- The two editions side by side rather than a list of sentences.
+             Nine lines each saying "no longer accepts the body parameter x"
+             are nine things to hold in your head while you compare them to
+             the table below; the same nine as rows are one column to run an
+             eye down, and a field that changed shape shows both shapes at
+             once instead of describing the move in prose. Breaking first,
+             because between two versions that grade is the migration. --}}
+        <div class="mt-4 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800/50">
             <p class="font-medium text-slate-900 dark:text-white">
-                Changed since <code class="font-mono">{{ \Lusen\Diff\VersionDiff::previousVersion($spec, $endpoint->version) }}</code>
+                {!! \Lusen\Support\MarkdownDocument::inline(\Lusen\Support\Labels::get('changed_since', ['version' => $sinceFrom])) !!}
             </p>
 
-            <ul class="mt-1 space-y-1 text-slate-600 dark:text-slate-400">
-                @foreach (\Lusen\Diff\Severity::cases() as $grade)
-                    @foreach ($sinceLast as $sinceChange)
-                        @if ($sinceChange->severity === $grade)
-                            <li>{!! \Lusen\Support\MarkdownDocument::inline($sinceChange->detail) !!}</li>
-                        @endif
+            <table class="mt-2 w-full text-left">
+                <thead>
+                    <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 dark:border-slate-700">
+                        <th scope="col" class="py-2 pr-4 font-medium">{{ \Lusen\Support\Labels::get('what_changed') }}</th>
+                        <th scope="col" class="py-2 pr-4 font-mono font-medium">{{ $sinceFrom }}</th>
+                        <th scope="col" class="py-2 font-mono font-medium">{{ $endpoint->version }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (\Lusen\Diff\SpecDiff::ordered($sinceLast) as $sinceChange)
+                        <tr class="border-b border-slate-200/70 last:border-0 dark:border-slate-700/60">
+                            <th scope="row" class="py-2 pr-4 text-left font-normal text-slate-900 [&_code]:font-mono dark:text-white">{!! \Lusen\Support\MarkdownDocument::inline($sinceChange->target ?? $sinceChange->detail) !!}</th>
+                            {{-- A dash is the side the thing was not on: absent
+                                 before, or gone after. --}}
+                            <td class="py-2 pr-4 text-slate-600 dark:text-slate-400">{{ $sinceChange->before ?? '—' }}</td>
+                            <td class="py-2 text-slate-600 dark:text-slate-400">{{ $sinceChange->after ?? '—' }}</td>
+                        </tr>
                     @endforeach
-                @endforeach
-            </ul>
+                </tbody>
+            </table>
         </div>
     @endif
 

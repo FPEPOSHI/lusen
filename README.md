@@ -289,8 +289,13 @@ Lusen reads the version out of the path. Nothing to configure:
 
 - The reference is grouped by version, newest first, and every page badges the
   version it belongs to.
+- A switcher scopes the sidebar to one version, and takes the reader to that
+  version of whatever they have open.
 - Each older endpoint links to its replacement — matched by method and path, so
   `GET /api/v1/orders` finds `GET /api/v2/orders` on its own.
+- An endpoint with an earlier edition carries a table of what changed since it,
+  a column per version, so a reader migrating can see both shapes of a field at
+  once.
 - Titles, meta descriptions, OpenAPI tags, Postman folders and search results
   all name the version, so nothing competes with itself.
 - A **Versioning** page is derived: which versions exist, which to use, and

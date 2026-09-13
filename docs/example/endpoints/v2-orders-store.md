@@ -19,7 +19,9 @@ Creates an order in `pending` state. Send the `Idempotency-Key` header so a retr
 
 Changed since `v1`:
 
-- requires a new header parameter `Idempotency-Key`
+| What changed | v1 | v2 |
+| --- | --- | --- |
+| header `Idempotency-Key` | — | string<uuid>, required |
 
 Full URL: `https://api.acme.example/api/v2/orders`
 

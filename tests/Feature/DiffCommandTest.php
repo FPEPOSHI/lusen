@@ -117,6 +117,11 @@ it('reports the same changes as json for a script to read', function (): void {
             'kind' => 'endpoint.removed',
             'subject' => 'GET /api/orders',
             'detail' => 'is no longer documented',
+            // The sentence taken apart, so a script can put the two sides in
+            // columns without parsing English.
+            'target' => 'Endpoint',
+            'before' => 'documented',
+            'after' => 'not documented',
         ]);
 });
 

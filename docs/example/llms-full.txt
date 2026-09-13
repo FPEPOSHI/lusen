@@ -469,7 +469,9 @@ Returns a paginated list of customers, newest first. Use `status` to narrow the 
 
 Changed since `v1`:
 
-- accepts a new optional query parameter `q`
+| What changed | v1 | v2 |
+| --- | --- | --- |
+| query `q` | — | string, maxLength 120, optional |
 
 Full URL: `https://api.acme.example/api/v2/customers`
 
@@ -800,7 +802,9 @@ Creates an order in `pending` state. Send the `Idempotency-Key` header so a retr
 
 Changed since `v1`:
 
-- requires a new header parameter `Idempotency-Key`
+| What changed | v1 | v2 |
+| --- | --- | --- |
+| header `Idempotency-Key` | — | string<uuid>, required |
 
 Full URL: `https://api.acme.example/api/v2/orders`
 
