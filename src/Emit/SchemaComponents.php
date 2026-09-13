@@ -95,6 +95,10 @@ final class SchemaComponents
         if ($schema->items !== null) {
             self::collect($schema->items, $version, $found);
         }
+
+        foreach ($schema->oneOf as $member) {
+            self::collect($member, $version, $found);
+        }
     }
 
     /**

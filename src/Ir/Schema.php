@@ -23,6 +23,10 @@ final readonly class Schema
      * @param  string|null  $title  the name this shape is known by - a resource's own,
      *                              minus the `Resource` suffix. Emitters that can name a
      *                              type use it; everything else ignores it.
+     * @param  list<Schema>  $oneOf  every shape this value may take, when it may take
+     *                               more than one. The schema itself reads as the first
+     *                               of them, so a consumer with no notion of a union
+     *                               sees the shape the author led with; see union().
      */
     public function __construct(
         public SchemaType $type = SchemaType::String,
@@ -36,6 +40,7 @@ final readonly class Schema
         public mixed $example = null,
         public ?string $description = null,
         public ?string $title = null,
+        public array $oneOf = [],
     ) {}
 
     public static function string(?string $format = null): self
@@ -73,6 +78,38 @@ final readonly class Schema
     }
 
     /**
+     * A value that may take any of several shapes: `array{...}|ApiError`.
+     *
+     * Reads as its first member, which is the one the author led with (the
+     * success body, in that spelling), so everything with no notion of a
+     * union - the field tables, the examples, the diff - sees exactly the
+     * shape it saw before unions were kept. The members are all there for
+     * the emitters that can say "one of". Untitled on purpose: a union is not
+     * a named shape, its members may be.
+     *
+     * @param  list<Schema>  $members
+     */
+    public static function union(array $members): self
+    {
+        $first = $members[0];
+
+        return new self(
+            type: $first->type,
+            format: $first->format,
+            nullable: $first->nullable,
+            enum: $first->enum,
+            items: $first->items,
+            properties: $first->properties,
+            required: $first->required,
+            constraints: $first->constraints,
+            example: $first->example,
+            description: $first->description,
+            title: null,
+            oneOf: $members,
+        );
+    }
+
+    /**
      * @param  list<string|int|float|bool>  $values
      */
     public static function enum(array $values, SchemaType $type = SchemaType::String): self
@@ -102,6 +139,10 @@ final readonly class Schema
             example: $data['example'] ?? null,
             description: Data::nullableString($data, 'description'),
             title: Data::nullableString($data, 'title'),
+            oneOf: array_map(
+                static fn (array $member): self => self::fromArray($member),
+                Data::maps($data, 'oneOf'),
+            ),
         );
     }
 
@@ -119,6 +160,7 @@ final readonly class Schema
             example: $example,
             description: $this->description,
             title: $this->title,
+            oneOf: $this->oneOf,
         );
     }
 
@@ -143,6 +185,7 @@ final readonly class Schema
             example: $this->example,
             description: $this->description,
             title: $title,
+            oneOf: $this->oneOf,
         );
     }
 
@@ -160,6 +203,7 @@ final readonly class Schema
             example: $this->example,
             description: $this->description,
             title: $this->title,
+            oneOf: $this->oneOf,
         );
     }
 
@@ -185,6 +229,7 @@ final readonly class Schema
             example: $this->example,
             description: $description,
             title: $this->title,
+            oneOf: $this->oneOf,
         );
     }
 
@@ -255,6 +300,13 @@ final readonly class Schema
             $parts[] = 'nullable';
         }
 
+        if (count($this->oneOf) > 1) {
+            $parts[] = 'or '.implode(', ', array_map(
+                static fn (self $other): string => $other->title ?? $other->label(),
+                array_slice($this->oneOf, 1),
+            ));
+        }
+
         return implode(', ', $parts);
     }
 
@@ -277,6 +329,9 @@ final readonly class Schema
             'example' => $this->example,
             'description' => $this->description,
             'title' => $this->title,
+            'oneOf' => $this->oneOf === []
+                ? null
+                : array_map(static fn (self $s): array => $s->toArray(), $this->oneOf),
         ], static fn (mixed $v): bool => $v !== null);
     }
 }

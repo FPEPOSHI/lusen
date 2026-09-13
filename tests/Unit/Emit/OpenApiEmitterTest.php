@@ -168,6 +168,28 @@ it('defines a named shape once and references it everywhere', function (): void 
         ->toBe(['$ref' => '#/components/schemas/Customer']);
 });
 
+it('writes a union as oneOf, with its named members defined once', function (): void {
+    $error = Schema::object(['message' => Schema::string()])->titled('ApiError');
+    $success = Schema::object(['status' => Schema::boolean(), 'data' => Schema::object(['id' => Schema::integer()])]);
+
+    $spec = new ApiSpec(title: 'Test API', groups: [
+        new Group('Orders', [
+            Endpoint::make(HttpMethod::Post, 'api/orders', 'store')
+                ->with(responses: [new Response(200, schema: Schema::union([$success, $error]))]),
+        ]),
+    ]);
+
+    $document = (new OpenApiEmitter)->document($spec);
+    $schema = $document['paths']['/api/orders']['post']['responses']['200']['content']['application/json']['schema'];
+
+    // Reading only the first member documented the refusal as if it did not
+    // exist; a client generated from this now knows both bodies.
+    expect($schema)->toHaveKey('oneOf')
+        ->and($schema['oneOf'][0]['properties'])->toHaveKeys(['status', 'data'])
+        ->and($schema['oneOf'][1])->toBe(['$ref' => '#/components/schemas/ApiError'])
+        ->and($document['components']['schemas'])->toHaveKey('ApiError');
+});
+
 it('leaves securitySchemes alone while adding schemas beside them', function (): void {
     $document = (new OpenApiEmitter)->document(fixtureSpec());
 

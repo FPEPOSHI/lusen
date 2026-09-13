@@ -361,6 +361,23 @@ final readonly class OpenApiEmitter implements Emitter
      */
     private function schema(Schema $schema, SchemaComponents $components, ?string $description = null): array
     {
+        if (count($schema->oneOf) > 1) {
+            $members = array_map(
+                fn (Schema $member): array|stdClass => $this->schemaValue($member, $components),
+                $schema->oneOf,
+            );
+
+            if ($schema->nullable) {
+                $members[] = ['type' => 'null'];
+            }
+
+            return array_filter([
+                'oneOf' => $members,
+                'description' => $description ?? $schema->description,
+                'example' => $schema->example,
+            ], static fn (mixed $v): bool => $v !== null);
+        }
+
         // An unknown type is expressed by omitting `type`, which is what JSON
         // Schema means by "any". Emitting a guess would be worse than silence.
         $type = match (true) {

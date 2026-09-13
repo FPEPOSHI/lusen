@@ -95,14 +95,32 @@ final class TypeReader
             return $nullable ? $enum->asNullable() : $enum;
         }
 
-        // A union of real types has no JSON Schema equivalent Lusen models, and
-        // the first member is the one the author led with — for the common
+        // The first member is the one the author led with - for the common
         // `array{...}|ApiError` that is the success shape, which is what a
-        // reader of this endpoint's 200 wants.
+        // reader of this endpoint's 200 wants first - and the schema reads as
+        // that one. The rest are kept as alternatives, so an emitter that can
+        // say "one of" does; dropping them documented the refusal every one of
+        // those endpoints answers with as if it did not exist.
         $schema = $this->atom($rest[0], $names, $depth);
 
         if ($schema === null) {
             return null;
+        }
+
+        if (count($rest) > 1) {
+            $members = [$schema];
+
+            foreach (array_slice($rest, 1) as $member) {
+                $read = $this->atom($member, $names, $depth);
+
+                if ($read !== null) {
+                    $members[] = $read;
+                }
+            }
+
+            if (count($members) > 1) {
+                $schema = Schema::union($members);
+            }
         }
 
         return $nullable ? $schema->asNullable() : $schema;

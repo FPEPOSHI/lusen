@@ -63,6 +63,19 @@ it('leads with the first member of a union of real types', function (): void {
         ->and(array_keys($schema?->properties ?? []))->toBe(['id']);
 });
 
+it('keeps the other members of a union as alternatives', function (): void {
+    // The 200 of every endpoint that answers a refusal in the same status
+    // is written `array{...}|ApiError`; the refusal is part of the contract.
+    $schema = (new TypeReader)->read('array{id: int}|MoneyShape', TypeNames::forClass(OrderShape::class));
+
+    expect($schema?->type)->toBe(SchemaType::Object)
+        ->and(array_keys($schema?->properties ?? []))->toBe(['id'])
+        ->and($schema?->oneOf)->toHaveCount(2)
+        ->and($schema?->oneOf[1]->title)->toBe('MoneyShape')
+        ->and($schema?->title)->toBeNull()
+        ->and($schema?->label())->toBe('object, or MoneyShape');
+});
+
 it('reads an array shape into properties, with optional keys left out of required', function (): void {
     $schema = readType('array{id: int, name: string, note?: string}');
 
