@@ -28,6 +28,10 @@ return [
 
     'version' => env('LUSEN_VERSION', '1.0.0'),
 
+    /*
+     | The landing text: a string, or the path of a Markdown file relative to
+     | the project root (`resources/docs/introduction.md`), read at build time.
+     */
     'description' => null,
 
     'base_url' => env('LUSEN_BASE_URL', env('APP_URL', 'http://localhost')),
@@ -80,6 +84,32 @@ return [
          | has one.
          */
         'deprecated' => [],
+
+        /*
+         | The word shown for a version when the derived one is not the truth.
+         | Lusen says "current", "previous", "preview" (newer than current) or
+         | "deprecated"; a second edition that runs beside the first rather
+         | than after it wants its own word:
+         |
+         |     'status' => ['v2' => 'parallel'],
+         */
+        'status' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Responses every endpoint shares
+    |--------------------------------------------------------------------------
+    |
+    | The 401 a credentialled route answers when the credential is missing or
+    | wrong. It is documented on every authenticated endpoint that does not
+    | document a 401 itself, with this body as the example. Set it to false
+    | to leave the status to the authors.
+    |
+    */
+
+    'responses' => [
+        'unauthenticated' => ['message' => 'Unauthenticated.'],
     ],
 
     /*

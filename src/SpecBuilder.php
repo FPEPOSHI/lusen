@@ -11,6 +11,7 @@ use Lusen\Ir\ApiSpec;
 use Lusen\Ir\ApiVersion;
 use Lusen\Ir\Endpoint;
 use Lusen\Ir\Enums\SchemaType;
+use Lusen\Ir\Example;
 use Lusen\Ir\Group;
 use Lusen\Ir\Page;
 use Lusen\Ir\Response;
@@ -42,8 +43,11 @@ final readonly class SpecBuilder
     public function build(): ApiSpec
     {
         $endpoints = array_map(
-            $this->describeThrottling(...),
-            $this->pipeline->run($this->collector->collect()),
+            $this->describeUnauthenticated(...),
+            array_map(
+                $this->describeThrottling(...),
+                $this->pipeline->run($this->collector->collect()),
+            ),
         );
 
         // After the pipeline, like the throttling headers below and for the
@@ -56,7 +60,7 @@ final readonly class SpecBuilder
             title: $this->string('title', 'API'),
             version: $this->string('version', '1.0.0'),
             groups: $this->group($endpoints, $versions),
-            description: $this->nullableString('description'),
+            description: $this->description(),
             baseUrl: $this->nullableString('base_url'),
             servers: $this->servers(),
             versions: $versions,
@@ -155,6 +159,66 @@ final readonly class SpecBuilder
     }
 
     /**
+     * The 401 every credentialled route answers, unless the action documented
+     * one itself. Evidence rather than convention: the middleware that makes
+     * the endpoint authenticated is what sends it, and Laravel spells it
+     * `{"message": "Unauthenticated."}`. Every credentialled operation used
+     * to declare a security requirement and then document no way of failing
+     * it.
+     *
+     * `responses.unauthenticated` carries the body to show, or `false` to
+     * leave the status to the author.
+     */
+    private function describeUnauthenticated(Endpoint $endpoint): Endpoint
+    {
+        $body = Data::map($this->config, 'responses')['unauthenticated'] ?? ['message' => 'Unauthenticated.'];
+
+        if ($body === false || ! is_array($body) || ! $endpoint->authenticated) {
+            return $endpoint;
+        }
+
+        foreach ($endpoint->responses as $response) {
+            if ($response->status === 401) {
+                return $endpoint;
+            }
+        }
+
+        $responses = [...$endpoint->responses, new Response(
+            status: 401,
+            schema: Schema::fromValue($body),
+            examples: [new Example('Example', $body)],
+        )];
+        usort($responses, static fn (Response $a, Response $b): int => $a->status <=> $b->status);
+
+        return $endpoint->withResponses($responses);
+    }
+
+    /**
+     * `description` in the config is the landing text. A path to a Markdown
+     * file, relative to the project root, reads that file, so the same
+     * introduction can open the OpenAPI document and the site without being
+     * kept twice.
+     */
+    private function description(): ?string
+    {
+        $written = $this->nullableString('description');
+
+        if ($written === null || ! str_ends_with(strtolower($written), '.md')) {
+            return $written;
+        }
+
+        $path = str_starts_with($written, '/') ? $written : base_path($written);
+
+        if (! is_file($path)) {
+            return $written;
+        }
+
+        $contents = file_get_contents($path);
+
+        return $contents === false ? null : (trim($contents) ?: null);
+    }
+
+    /**
      * Endpoints carry a group name; groups are derived, not configured, so a
      * new controller shows up in the docs without anyone editing a file. The
      * group's description and order travel on its endpoints for the same
@@ -181,6 +245,21 @@ final readonly class SpecBuilder
     {
         $scoped = count($versions) > 1;
         $order = Versions::order($versions);
+        $current = null;
+
+        foreach ($versions as $version) {
+            if ($version->current) {
+                $current = $version->name;
+            }
+        }
+
+        // The version a reader should write against comes first, whatever
+        // number it carries: an author who pins `current` to v1 while v2 is a
+        // preview does not want v2 opening the index.
+        $rank = static fn (?string $version): array => [
+            $version === null || $version === $current ? 0 : 1,
+            $version === null ? PHP_INT_MAX : ($order[$version] ?? PHP_INT_MAX),
+        ];
 
         /** @var array<string, array{version: string|null, name: string, order: int|null, description: string|null, endpoints: list<Endpoint>}> $buckets */
         $buckets = [];
@@ -195,9 +274,9 @@ final readonly class SpecBuilder
         }
 
         uasort($buckets, static fn (array $a, array $b): int => [
-            $a['version'] === null ? PHP_INT_MAX : ($order[$a['version']] ?? PHP_INT_MAX), $a['order'] ?? PHP_INT_MAX, $a['name'],
+            ...$rank($a['version']), $a['order'] ?? PHP_INT_MAX, $a['name'],
         ] <=> [
-            $b['version'] === null ? PHP_INT_MAX : ($order[$b['version']] ?? PHP_INT_MAX), $b['order'] ?? PHP_INT_MAX, $b['name'],
+            ...$rank($b['version']), $b['order'] ?? PHP_INT_MAX, $b['name'],
         ]);
 
         return array_values(array_map(

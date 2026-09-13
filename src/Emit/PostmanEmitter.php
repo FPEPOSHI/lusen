@@ -104,7 +104,7 @@ final readonly class PostmanEmitter implements Emitter
             $folders[] = array_filter([
                 // Folders are a flat list in Postman's sidebar, so two
                 // versions of one resource have to be told apart there.
-                'name' => $group->displayName(),
+                'name' => $spec->groupTitle($group),
                 'description' => $group->description,
                 'item' => array_map(
                     fn (Endpoint $endpoint): array => $this->request($endpoint, $spec),

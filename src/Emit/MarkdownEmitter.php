@@ -68,8 +68,8 @@ final readonly class MarkdownEmitter implements Emitter
 
         $lines[] = "Version {$spec->version}.";
 
-        if ($spec->baseUrl !== null) {
-            $lines[] = "Base URL: `{$spec->baseUrl}`";
+        if ($spec->displayBaseUrl() !== null) {
+            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
         }
 
         $lines[] = '';
@@ -95,7 +95,7 @@ final readonly class MarkdownEmitter implements Emitter
         foreach ($spec->groups as $group) {
             // The heading is the way to the group's own page, as it is on
             // the HTML index.
-            $lines[] = "## [{$group->displayName()}]({$this->links->groupMarkdown($group)})";
+            $lines[] = "## [{$spec->groupTitle($group)}]({$this->links->groupMarkdown($group)})";
             $lines[] = '';
 
             if ($group->description !== null) {
@@ -200,7 +200,7 @@ final readonly class MarkdownEmitter implements Emitter
         // otherwise restate it immediately underneath.
         $lines = [...$lines, ...Markdown::endpoint(
             $endpoint,
-            $spec->baseUrl,
+            $spec->displayBaseUrl(),
             2,
             includeSummary: false,
             successor: $successor,
@@ -221,7 +221,7 @@ final readonly class MarkdownEmitter implements Emitter
     {
         $lines = [
             '---',
-            'title: '.$this->quote($group->displayName()),
+            'title: '.$this->quote($spec->groupTitle($group)),
             'group: '.$this->quote($group->name),
         ];
 
@@ -237,7 +237,7 @@ final readonly class MarkdownEmitter implements Emitter
 
         $lines[] = '---';
         $lines[] = '';
-        $lines[] = "# {$group->displayName()}";
+        $lines[] = "# {$spec->groupTitle($group)}";
         $lines[] = '';
         $lines[] = "Part of the [{$spec->title}]({$this->links->index()}) documentation.";
         $lines[] = '';
@@ -250,8 +250,8 @@ final readonly class MarkdownEmitter implements Emitter
         // Repeated here rather than linked: a retrieved page has to stand
         // alone, and these are the two things a reader needs before the
         // first call.
-        if ($spec->baseUrl !== null) {
-            $lines[] = "Base URL: `{$spec->baseUrl}`";
+        if ($spec->displayBaseUrl() !== null) {
+            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
             $lines[] = '';
         }
 

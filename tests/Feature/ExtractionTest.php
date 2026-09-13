@@ -90,8 +90,11 @@ it('reads declared query parameters off the attributes', function (): void {
 it('reads declared responses off the attributes and orders them by status', function (): void {
     $responses = buildSpec()->endpoint('users.show')?->responses;
 
-    expect(array_map(fn ($r): int => $r->status, $responses))->toBe([200, 404])
-        ->and($responses[1]->description)->toBe('No user with that id.');
+    // The 401 is the middleware's, documented on every authenticated
+    // endpoint that does not document one itself.
+    expect(array_map(fn ($r): int => $r->status, $responses))->toBe([200, 401, 404])
+        ->and($responses[1]->examples[0]->value)->toBe(['message' => 'Unauthenticated.'])
+        ->and($responses[2]->description)->toBe('No user with that id.');
 });
 
 it('infers path parameters from the uri', function (): void {

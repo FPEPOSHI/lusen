@@ -104,8 +104,8 @@ final class DefaultPages
             )).' |';
         }
 
-        if ($spec->baseUrl !== null) {
-            $lines[] = "| Base URL | `{$spec->baseUrl}` |";
+        if ($spec->displayBaseUrl() !== null) {
+            $lines[] = "| Base URL | `{$spec->displayBaseUrl()}` |";
         }
 
         foreach ($spec->servers as $label => $url) {
@@ -134,7 +134,7 @@ final class DefaultPages
                 // The display name, not the plain one: a versioned API has a
                 // Customers group per version, and a list naming both of them
                 // "Customers" is a list that answers nothing.
-                $lines[] = "- **{$group->displayName()}** — {$summary} ({$count} ".($count === 1 ? 'endpoint' : 'endpoints').')';
+                $lines[] = "- **{$spec->groupTitle($group)}** — {$summary} ({$count} ".($count === 1 ? 'endpoint' : 'endpoints').')';
             }
 
             $lines[] = '';
@@ -151,7 +151,7 @@ final class DefaultPages
                 : 'Every endpoint speaks JSON. This one needs no credentials, so you can run it right now:';
             $lines[] = '';
             $lines[] = '```bash';
-            $lines[] = Snippets::curl($first, $spec->baseUrl);
+            $lines[] = Snippets::curl($first, $spec->displayBaseUrl());
             $lines[] = '```';
             $lines[] = '';
         }
@@ -448,7 +448,7 @@ final class DefaultPages
         $lines[] = '## A complete request';
         $lines[] = '';
         $lines[] = '```bash';
-        $lines[] = Snippets::curl($secured[0], $spec->baseUrl);
+        $lines[] = Snippets::curl($secured[0], $spec->displayBaseUrl());
         $lines[] = '```';
         $lines[] = '';
         $others = self::otherSchemes($secured, $scheme);

@@ -25,6 +25,8 @@ final readonly class ApiVersion
         public bool $current = false,
         public bool $deprecated = false,
         public ?string $sunset = null,
+        public bool $newer = false,
+        public ?string $status = null,
     ) {}
 
     /**
@@ -37,6 +39,8 @@ final readonly class ApiVersion
             current: Data::bool($data, 'current'),
             deprecated: Data::bool($data, 'deprecated'),
             sunset: Data::nullableString($data, 'sunset'),
+            newer: Data::bool($data, 'newer'),
+            status: Data::nullableString($data, 'status'),
         );
     }
 
@@ -47,9 +51,16 @@ final readonly class ApiVersion
      */
     public function status(): string
     {
+        if ($this->status !== null) {
+            return $this->status;
+        }
+
+        // A version newer than the current one is not "previous": it is the
+        // one the author has chosen not to point people at yet.
         return match (true) {
             $this->deprecated => 'deprecated',
             $this->current => 'current',
+            $this->newer => 'preview',
             default => 'previous',
         };
     }
@@ -71,6 +82,8 @@ final readonly class ApiVersion
             'current' => $this->current ?: null,
             'deprecated' => $this->deprecated ?: null,
             'sunset' => $this->sunset,
+            'newer' => $this->newer ?: null,
+            'status' => $this->status,
         ], static fn (mixed $v): bool => $v !== null);
     }
 }

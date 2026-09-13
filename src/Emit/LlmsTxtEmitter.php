@@ -62,8 +62,8 @@ final class LlmsTxtEmitter implements Emitter
         );
         $lines[] = '';
 
-        if ($spec->baseUrl !== null) {
-            $lines[] = "All endpoints are relative to `{$spec->baseUrl}`.";
+        if ($spec->displayBaseUrl() !== null) {
+            $lines[] = "All endpoints are relative to `{$spec->displayBaseUrl()}`.";
             $lines[] = '';
         }
 
@@ -86,7 +86,7 @@ final class LlmsTxtEmitter implements Emitter
         }
 
         foreach ($spec->groups as $group) {
-            $lines[] = "## {$group->displayName()}";
+            $lines[] = "## {$spec->groupTitle($group)}";
             $lines[] = '';
 
             if ($group->description !== null) {
@@ -119,13 +119,13 @@ final class LlmsTxtEmitter implements Emitter
 
     public function full(ApiSpec $spec): string
     {
-        $this->baseUrl = $spec->baseUrl;
+        $this->baseUrl = $spec->displayBaseUrl();
 
         $lines = ["# {$spec->title}", ''];
         $lines[] = "Version {$spec->version}.";
 
-        if ($spec->baseUrl !== null) {
-            $lines[] = "Base URL: `{$spec->baseUrl}`";
+        if ($spec->displayBaseUrl() !== null) {
+            $lines[] = "Base URL: `{$spec->displayBaseUrl()}`";
         }
 
         $lines[] = '';
@@ -166,7 +166,7 @@ final class LlmsTxtEmitter implements Emitter
         // The version belongs in the heading here, not in a heading of its
         // own: this is one long document, and a model chunking it keeps the
         // nearest heading rather than the section three levels up.
-        $lines = ["## {$group->displayName()}", ''];
+        $lines = ["## {$spec->groupTitle($group)}", ''];
 
         if ($group->description !== null) {
             $lines[] = $group->description;

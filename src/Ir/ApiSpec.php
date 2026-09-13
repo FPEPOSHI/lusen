@@ -128,6 +128,43 @@ final readonly class ApiSpec
      * could act on. Two is the point at which every title, tag and anchor has
      * to say which version it belongs to.
      */
+    /**
+     * The origin to show a reader: the first configured server when there
+     * are any, the build's own base URL otherwise. `base_url` is where the
+     * playground sends requests and defaults to APP_URL, so a site built on
+     * a laptop printed `http://localhost` on every page that named it.
+     */
+    /**
+     * What a page calls a group: the name, qualified by the version only when
+     * another version has a group of the same name. `Users (v1)` beside
+     * `Users (v2)` tells them apart; `Exports (v1)` when there is one Exports
+     * group in the whole API is noise on every page that mentions it, and it
+     * is what the OpenAPI tag, the sidebar and the page title all carried.
+     */
+    public function groupTitle(Group $group): string
+    {
+        if ($group->version === null) {
+            return $group->name;
+        }
+
+        foreach ($this->groups as $other) {
+            if ($other->name === $group->name && $other->version !== $group->version) {
+                return $group->displayName();
+            }
+        }
+
+        return $group->name;
+    }
+
+    public function displayBaseUrl(): ?string
+    {
+        foreach ($this->servers as $url) {
+            return $url;
+        }
+
+        return $this->baseUrl;
+    }
+
     public function isVersioned(): bool
     {
         return count($this->versions) > 1;

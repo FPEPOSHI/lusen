@@ -83,7 +83,9 @@ final readonly class OpenApiEmitter implements Emitter
     {
         $servers = [];
 
-        if ($spec->baseUrl !== null) {
+        // Only when nothing better is configured: `base_url` is the build's
+        // own origin, which on a laptop is localhost.
+        if ($spec->baseUrl !== null && $spec->servers === []) {
             $servers[] = ['url' => $spec->baseUrl];
         }
 
@@ -104,7 +106,7 @@ final readonly class OpenApiEmitter implements Emitter
                 // The version has to be in the tag. A generated client that
                 // saw two `Users` tags would fold v1 and v2 into one class
                 // and produce methods that collide.
-                'name' => $g->displayName(),
+                'name' => $spec->groupTitle($g),
                 'description' => $g->description,
             ], static fn (mixed $v): bool => $v !== null),
             $spec->groups,
@@ -121,7 +123,7 @@ final readonly class OpenApiEmitter implements Emitter
         foreach ($spec->groups as $group) {
             foreach ($group->endpoints as $endpoint) {
                 $path = $this->templatePath($endpoint);
-                $paths[$path][strtolower($endpoint->method->value)] = $this->operation($endpoint, $group, $components);
+                $paths[$path][strtolower($endpoint->method->value)] = $this->operation($endpoint, $spec->groupTitle($group), $components);
             }
         }
 
@@ -143,13 +145,13 @@ final readonly class OpenApiEmitter implements Emitter
     /**
      * @return array<string, mixed>
      */
-    private function operation(Endpoint $endpoint, Group $group, SchemaComponents $components): array
+    private function operation(Endpoint $endpoint, string $tag, SchemaComponents $components): array
     {
         $operation = array_filter([
             'operationId' => $endpoint->id,
             'summary' => $endpoint->summary,
             'description' => $endpoint->description,
-            'tags' => $endpoint->group === null ? null : [$group->displayName()],
+            'tags' => $endpoint->group === null ? null : [$tag],
             'deprecated' => $endpoint->deprecated ?: null,
             'parameters' => $this->parameters($endpoint, $components) ?: null,
             'requestBody' => $this->requestBody($endpoint, $components),

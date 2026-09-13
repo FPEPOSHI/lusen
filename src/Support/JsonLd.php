@@ -74,7 +74,7 @@ final class JsonLd
         return self::encode([
             '@context' => 'https://schema.org',
             '@type' => 'CollectionPage',
-            'headline' => $group->displayName(),
+            'headline' => $spec->groupTitle($group),
             'description' => Str::summarise($group->summary()),
             'url' => $url,
             'isPartOf' => [
@@ -86,7 +86,7 @@ final class JsonLd
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [
                     self::crumb(1, $spec->title, self::site($docsUrl)),
-                    self::crumb(2, $group->displayName(), $url),
+                    self::crumb(2, $spec->groupTitle($group), $url),
                 ],
             ],
             'hasPart' => array_map(
@@ -126,7 +126,7 @@ final class JsonLd
                     // there.
                     $group === null ? null : self::crumb(
                         2,
-                        $group->displayName(),
+                        $spec->groupTitle($group),
                         self::base($docsUrl).'/groups/'.$group->slug(),
                     ),
                     self::crumb(3, $endpoint->title(), $url),

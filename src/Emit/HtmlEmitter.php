@@ -156,7 +156,7 @@ final readonly class HtmlEmitter implements Emitter
             // displayName() already carries the version when the API serves
             // more than one - the same disambiguation qualify() does for an
             // operation, for the same reason.
-            'title' => $group->displayName().' — '.$spec->title,
+            'title' => $spec->groupTitle($group).' — '.$spec->title,
             'description' => Str::summarise($group->summary()),
             'jsonLd' => JsonLd::forGroup($group, $spec, $this->links->base()),
             'markdownHref' => $this->links->groupMarkdown($group),

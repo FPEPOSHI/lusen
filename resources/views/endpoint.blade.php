@@ -11,7 +11,7 @@
             @php($breadcrumbGroup = $spec->groupFor($endpoint))
             @if ($breadcrumbGroup)
                 <li aria-hidden="true">/</li>
-                <li><a href="{{ $links->group($breadcrumbGroup) }}" class="hover:text-slate-900 dark:hover:text-white">{{ $breadcrumbGroup->displayName() }}</a></li>
+                <li><a href="{{ $links->group($breadcrumbGroup) }}" class="hover:text-slate-900 dark:hover:text-white">{{ $spec->groupTitle($breadcrumbGroup) }}</a></li>
             @endif
             <li aria-hidden="true">/</li>
             <li aria-current="page" class="text-slate-900 dark:text-white">{{ $endpoint->title() }}</li>

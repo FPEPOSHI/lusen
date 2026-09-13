@@ -118,7 +118,9 @@ it('tags openapi operations with the version so a client cannot merge them', fun
 
     $tags = array_map(fn (array $tag): string => $tag['name'], $document['tags']);
 
-    expect($tags)->toBe(['Users (v2)', 'Exports (v1)', 'Users (v1)'])
+    // Users needs the version because both versions have one; Exports does
+    // not, because only v1 does.
+    expect($tags)->toBe(['Users (v2)', 'Exports', 'Users (v1)'])
         ->and($document['paths']['/api/v1/users']['get']['tags'])->toBe(['Users (v1)'])
         ->and($document['paths']['/api/v2/users']['get']['tags'])->toBe(['Users (v2)'])
         ->and($document['paths']['/api/v1/users']['get']['deprecated'])->toBeTrue();
@@ -129,7 +131,7 @@ it('gives postman one folder per version of a resource', function (): void {
 
     $names = array_map(fn (array $folder): string => $folder['name'], $collection['item']);
 
-    expect($names)->toBe(['Users (v2)', 'Exports (v1)', 'Users (v1)']);
+    expect($names)->toBe(['Users (v2)', 'Exports', 'Users (v1)']);
 });
 
 it('tells two versions of one operation apart in search results', function (): void {

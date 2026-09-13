@@ -159,6 +159,7 @@ final class Versions
         $names = self::sort(array_keys($names));
         $sunset = self::deprecations($config);
         $current = self::current($config, $names);
+        $status = self::statuses($config);
 
         return array_map(
             static fn (string $name): ApiVersion => new ApiVersion(
@@ -167,6 +168,8 @@ final class Versions
                 deprecated: array_key_exists($name, $sunset)
                     || ($name !== $current && self::allDeprecated($endpoints, $name)),
                 sunset: $sunset[$name] ?? null,
+                newer: self::compare($name, $current) > 0,
+                status: $status[$name] ?? null,
             ),
             $names,
         );
@@ -355,6 +358,34 @@ final class Versions
         return is_string($configured) && in_array(strtolower($configured), $names, true)
             ? strtolower($configured)
             : $names[0];
+    }
+
+    /**
+     * `versions.status`: the word to show for a version when the derived one
+     * ("current", "previous", "preview", "deprecated") is not the truth. A
+     * second edition that runs beside the first rather than after it is the
+     * case: `['v2' => 'parallel']`.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, string>
+     */
+    private static function statuses(array $config): array
+    {
+        $declared = $config['status'] ?? [];
+
+        if (! is_array($declared)) {
+            return [];
+        }
+
+        $statuses = [];
+
+        foreach ($declared as $name => $word) {
+            if (is_string($name) && is_string($word) && trim($word) !== '') {
+                $statuses[strtolower($name)] = trim($word);
+            }
+        }
+
+        return $statuses;
     }
 
     /**

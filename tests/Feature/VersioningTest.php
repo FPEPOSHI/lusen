@@ -68,13 +68,22 @@ it('points nowhere when the operation was not carried over', function (): void {
     expect(versionedApi()->endpoint('v1.exports.index')?->supersededBy)->toBeNull();
 });
 
-it('groups by version, newest version first', function (): void {
+it('groups by version, newest version first, naming the version only where two versions share a name', function (): void {
+    $spec = versionedApi();
     $groups = array_map(
-        fn ($group): string => $group->displayName(),
-        versionedApi()->groups,
+        fn ($group): string => $spec->groupTitle($group),
+        $spec->groups,
     );
 
-    expect($groups)->toBe(['Orders (v2)', 'Users (v2)', 'Exports (v1)', 'Users (v1)']);
+    expect($groups)->toBe(['Orders', 'Users (v2)', 'Exports', 'Users (v1)']);
+});
+
+it('puts the version an author pinned as current first, whatever its number', function (): void {
+    config()->set('lusen.versions.current', 'v1');
+
+    $spec = versionedApi();
+
+    expect(array_map(fn ($group): string => $group->version ?? '', $spec->groups))->toBe(['v1', 'v1', 'v2', 'v2']);
 });
 
 it('gives each version of a group its own anchor', function (): void {

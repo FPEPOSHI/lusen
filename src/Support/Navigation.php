@@ -44,7 +44,7 @@ final readonly class Navigation
         foreach ($spec->groups as $group) {
             $items[] = [
                 'id' => 'group:'.$group->slug(),
-                'title' => $group->displayName(),
+                'title' => $spec->groupTitle($group),
                 'href' => $links->group($group),
                 'kind' => 'group',
             ];

@@ -65,6 +65,12 @@ final readonly class Group
      * version heading — OpenAPI tags, Postman folders. The HTML nests groups
      * under their version instead, and uses the plain name.
      */
+    /**
+     * The name with the version always attached in a versioned API. What a
+     * page shows is ApiSpec::groupTitle(), which attaches it only when
+     * another version has a group of the same name; this is the form that
+     * needs no spec to compute.
+     */
     public function displayName(): string
     {
         return $this->version === null ? $this->name : "{$this->name} ({$this->version})";

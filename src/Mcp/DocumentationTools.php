@@ -287,12 +287,12 @@ final class DocumentationTools implements ToolProvider
             // Matched on the plain name so "Orders" still finds the group in
             // every version, and on the display name so "Orders (v2)" - which
             // is what the listing shows - finds exactly one.
-            if ($filter !== '' && strcasecmp($group->name, $filter) !== 0 && strcasecmp($group->displayName(), $filter) !== 0) {
+            if ($filter !== '' && strcasecmp($group->name, $filter) !== 0 && strcasecmp($this->spec->groupTitle($group), $filter) !== 0) {
                 continue;
             }
 
             $matched = true;
-            $lines[] = "## {$group->displayName()}";
+            $lines[] = "## {$this->spec->groupTitle($group)}";
             $lines[] = '';
 
             foreach ($group->endpoints as $endpoint) {
@@ -311,7 +311,7 @@ final class DocumentationTools implements ToolProvider
         }
 
         if (! $matched) {
-            $names = array_map(static fn ($group): string => $group->displayName(), $this->spec->groups);
+            $names = array_map(fn ($group): string => $this->spec->groupTitle($group), $this->spec->groups);
 
             return "No group named \"{$filter}\". Available groups: ".implode(', ', $names).'.';
         }
