@@ -448,6 +448,11 @@ of the files behind it actually changed — comparing contents, not timestamps,
 so a fresh checkout or a CI runner still gets the benefit. Add `.lusen` to your
 `.gitignore`.
 
+A build also takes back the pages it no longer writes, so renaming a group does
+not leave the old one behind. It removes only files a previous build recorded
+writing, in `.lusen-manifest.json` inside the output directory — keep that file
+wherever the output goes, and anything else in there is left alone.
+
 ## Request examples
 
 Every endpoint page carries the same request in several languages, tabbed
