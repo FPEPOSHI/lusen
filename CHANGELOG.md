@@ -73,6 +73,24 @@ All notable changes to this project are documented here.
   whatever host the docs were built on. It lists the configured servers now,
   first one first, which is the one the pages print.
 
+- **Nothing was ever deleted from the output directory.** Output is addressed
+  by slug and a slug is derived, so renaming a group or a route moved a page
+  and left the old one beside it: still served, still crawled, still answering
+  the same question with older content - which is the one failure a package
+  built on one page per endpoint can least afford, and nothing pointed at it
+  any more to say it was stale. A build now takes back what it no longer
+  writes.
+
+  It can only do that safely because it knows what it wrote:
+  `.lusen-manifest.json` in the output directory records path and surface, and
+  a build removes only paths a previous build recorded, only for the surfaces
+  that ran. `--only=openapi` never touches the HTML, a `robots.txt` somebody
+  dropped in there is never touched at all, `--dry-run` names every file it
+  would remove, and `output.prune` turns it off for two builds sharing one
+  directory. The first build after upgrading has no manifest and removes
+  nothing, so clear the directory once if it already holds pages from a
+  rename.
+
 - **The enhancement script shipped 411 of its lines twice.** Search, the
   snippet tabs and the base-URL switcher were in the file two times over;
   JavaScript hoists function declarations and the later one wins, so nothing

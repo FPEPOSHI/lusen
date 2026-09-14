@@ -36,7 +36,9 @@ itself needs 8.3), and is tested against every combination.
 php artisan lusen:build
 ```
 
-Writes to `public/docs`, which your web server serves as flat files.
+Writes to `public/docs`, which your web server serves as flat files. A rebuild takes
+back pages it no longer writes — renaming a group does not leave the old one behind —
+and only ever removes files a previous build recorded writing.
 
 Prefer a live preview while developing? Set `LUSEN_RUNTIME=true` and visit
 `/docs` — same Blade views, rendered on request.
@@ -406,7 +408,7 @@ php artisan vendor:publish --tag=lusen-config
 ```bash
 php artisan lusen:build                      # emit every enabled surface
 php artisan lusen:build --only=openapi       # just one
-php artisan lusen:build --dry-run            # report without writing
+php artisan lusen:build --dry-run            # report what it would write and remove
 php artisan lusen:build --path=/tmp/docs     # override the output directory
 php artisan lusen:build --fresh              # ignore the incremental cache
 php artisan lusen:check                      # report endpoints missing documentation

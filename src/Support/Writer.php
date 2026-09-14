@@ -69,9 +69,58 @@ final readonly class Writer
         return true;
     }
 
+    /**
+     * Takes back a file this package wrote.
+     *
+     * Only ever called with a path the manifest recorded, which is why it can
+     * delete at all: the output directory sits inside the application's own
+     * `public/`, and a build that swept it would be one config mistake away
+     * from removing somebody's uploads.
+     *
+     * @return bool true when a file was actually removed
+     */
+    public function delete(string $relative): bool
+    {
+        $path = $this->resolve($relative);
+
+        if (! is_file($path)) {
+            return false;
+        }
+
+        if (! unlink($path)) {
+            throw new RuntimeException("Unable to delete [{$path}].");
+        }
+
+        $this->tidy(dirname($path));
+
+        return true;
+    }
+
     public function root(): string
     {
         return $this->root;
+    }
+
+    /**
+     * Removes the directories a deletion emptied, up to but never including
+     * the output root. Renaming the last endpoint in a group otherwise leaves
+     * a `groups/` directory containing nothing.
+     */
+    private function tidy(string $directory): void
+    {
+        $root = rtrim($this->root, '/');
+
+        while (str_starts_with($directory, $root.'/')) {
+            $entries = scandir($directory);
+
+            // Not `rmdir` and ignore the failure: a directory with anything
+            // left in it is a directory somebody else is using.
+            if ($entries === false || count($entries) > 2 || ! rmdir($directory)) {
+                return;
+            }
+
+            $directory = dirname($directory);
+        }
     }
 
     /**

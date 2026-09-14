@@ -6,6 +6,7 @@ namespace Lusen\Console;
 
 use Illuminate\Console\Command;
 use Lusen\Build\BuildCache;
+use Lusen\Build\OutputManifest;
 use Lusen\Emit\Contracts\Emitter;
 use Lusen\Emit\EmittedFile;
 use Lusen\Emit\EmitterRegistry;
@@ -78,36 +79,71 @@ final class BuildCommand extends Command
             $this->components->warn("No emitter registered for [{$name}] - skipping.");
         }
 
-        $files = $this->collectFiles($spec, $this->selectEmitters($registry));
+        $emitted = $this->collectFiles($spec, $this->selectEmitters($registry));
 
-        if ($files === []) {
+        if ($emitted === []) {
             $this->components->warn('No emitters enabled; nothing to write.');
 
             return self::SUCCESS;
         }
 
+        $files = array_merge(...array_values($emitted));
+        $written = $this->paths($emitted);
+
+        // What the last build left behind: output is addressed by slug, and a
+        // slug is derived, so renaming a group or a route used to leave the
+        // old page beside the new one - still served, still indexed, still
+        // answering the same question with older content.
+        $manifest = new OutputManifest($this->outputPath());
+        $stale = $this->pruning() ? $manifest->stale($written) : [];
+
         if ($this->option('dry-run')) {
-            return $this->report($files);
+            return $this->report($files, $stale);
         }
 
-        return $this->write($files);
+        return $this->write($files, $stale, $written, $manifest);
     }
 
     /**
      * @param  list<Emitter>  $emitters
-     * @return list<EmittedFile>
+     * @return array<string, list<EmittedFile>> surface => the files it emitted
      */
     private function collectFiles(ApiSpec $spec, array $emitters): array
     {
         $files = [];
 
         foreach ($emitters as $emitter) {
-            foreach ($emitter->emit($spec) as $file) {
-                $files[] = $file;
-            }
+            // Kept per surface rather than flattened: the manifest records
+            // which surface wrote what, so a `--only=openapi` build takes
+            // back stale JSON without concluding the HTML is gone.
+            $files[$emitter->name()] = $emitter->emit($spec);
         }
 
         return $files;
+    }
+
+    /**
+     * @param  array<string, list<EmittedFile>>  $emitted
+     * @return array<string, list<string>>
+     */
+    private function paths(array $emitted): array
+    {
+        return array_map(
+            static fn (array $files): array => array_map(
+                static fn (EmittedFile $file): string => $file->path,
+                $files,
+            ),
+            $emitted,
+        );
+    }
+
+    /**
+     * The off switch, for two builds sharing one output directory: each would
+     * otherwise take back the other's pages on every run.
+     */
+    private function pruning(): bool
+    {
+        return (bool) config('lusen.output.prune', true);
     }
 
     /**
@@ -132,8 +168,9 @@ final class BuildCommand extends Command
 
     /**
      * @param  list<EmittedFile>  $files
+     * @param  list<string>  $stale
      */
-    private function report(array $files): int
+    private function report(array $files, array $stale): int
     {
         $rows = array_map(
             static fn (EmittedFile $f): array => [$f->path, number_format($f->bytes()).' B'],
@@ -142,22 +179,43 @@ final class BuildCommand extends Command
 
         $this->table(['Would write', 'Size'], $rows);
 
+        // A deletion is the one thing here nobody can undo by running the
+        // command again, so a dry run has to name every file.
+        if ($stale !== []) {
+            $this->table(['Would remove'], array_map(static fn (string $path): array => [$path], $stale));
+        }
+
         return self::SUCCESS;
     }
 
     /**
      * @param  list<EmittedFile>  $files
+     * @param  list<string>  $stale
+     * @param  array<string, list<string>>  $written
      */
-    private function write(array $files): int
+    private function write(array $files, array $stale, array $written, OutputManifest $manifest): int
     {
         $writer = new Writer($this->outputPath());
         $result = $writer->writeAll($files);
+        $removed = 0;
+
+        foreach ($stale as $path) {
+            if ($writer->delete($path)) {
+                $removed++;
+            }
+        }
+
+        // After the writes, and only after them: a manifest recording a file
+        // the build then failed to write would hand the next run a path it
+        // believes it owns and would take back.
+        $manifest->save($written);
 
         $this->components->info(sprintf(
-            '%d file%s written, %d unchanged (%s) → %s',
+            '%d file%s written, %d unchanged%s (%s) → %s',
             $result['written'],
             $result['written'] === 1 ? '' : 's',
             $result['skipped'],
+            $removed === 0 ? '' : sprintf(', %d removed', $removed),
             $this->humanBytes($result['bytes']),
             $writer->root(),
         ));

@@ -136,3 +136,81 @@ it('ignores the cache when asked for a fresh build', function (): void {
 
     exec('rm -rf '.escapeshellarg($this->output.'-cache'));
 });
+
+it('takes back a page it no longer writes', function (): void {
+    Route::get('api/orders', [UserController::class, 'index'])->name('orders.index');
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    expect($this->output.'/endpoints/orders-index.html')->toBeFile();
+
+    // Output is addressed by slug and a slug is derived, so this is what a
+    // renamed route, a retitled group or a dropped endpoint looks like from
+    // the directory's point of view.
+    config()->set('lusen.routes.exclude', ['api/orders']);
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    expect(file_exists($this->output.'/endpoints/orders-index.html'))->toBeFalse()
+        ->and(file_exists($this->output.'/endpoints/orders-index.md'))->toBeFalse()
+        // Everything still documented stays exactly where it was.
+        ->and($this->output.'/endpoints/users-index.html')->toBeFile();
+});
+
+it('leaves the surfaces that did not run alone', function (): void {
+    Route::get('api/orders', [UserController::class, 'index'])->name('orders.index');
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    config()->set('lusen.routes.exclude', ['api/orders']);
+
+    $this->artisan('lusen:build', ['--path' => $this->output, '--only' => ['openapi']])
+        ->assertSuccessful();
+
+    // A build that emitted no HTML has no opinion about HTML.
+    expect($this->output.'/endpoints/orders-index.html')->toBeFile();
+});
+
+it('names what it would remove on a dry run, and removes nothing', function (): void {
+    Route::get('api/orders', [UserController::class, 'index'])->name('orders.index');
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    config()->set('lusen.routes.exclude', ['api/orders']);
+
+    $this->artisan('lusen:build', ['--path' => $this->output, '--dry-run' => true])
+        ->expectsOutputToContain('endpoints/orders-index.html')
+        ->assertSuccessful();
+
+    expect($this->output.'/endpoints/orders-index.html')->toBeFile();
+});
+
+it('keeps stale output when pruning is switched off', function (): void {
+    Route::get('api/orders', [UserController::class, 'index'])->name('orders.index');
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    config()->set('lusen.routes.exclude', ['api/orders']);
+    // Two builds sharing one directory, where each would take back the
+    // other's pages.
+    config()->set('lusen.output.prune', false);
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    expect($this->output.'/endpoints/orders-index.html')->toBeFile();
+});
+
+it('never takes back a file it did not write', function (): void {
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    // The output directory lives inside the application's public/, so
+    // anything the manifest does not name is somebody else's.
+    file_put_contents($this->output.'/robots.txt', "User-agent: *\n");
+    mkdir($this->output.'/screenshots');
+    file_put_contents($this->output.'/screenshots/hero.png', 'not really a png');
+
+    $this->artisan('lusen:build', ['--path' => $this->output])->assertSuccessful();
+
+    expect($this->output.'/robots.txt')->toBeFile()
+        ->and($this->output.'/screenshots/hero.png')->toBeFile();
+});

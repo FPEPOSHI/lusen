@@ -359,6 +359,22 @@ return [
         'url' => '/docs',
 
         /*
+         | Take back pages this package wrote and no longer writes.
+         |
+         | Output is addressed by slug, and a slug is derived, so renaming a
+         | group or a route moves a page. Without this the old one stays beside
+         | the new one: still served, still indexed, still answering the same
+         | question with older content.
+         |
+         | Only files the previous build recorded in `.lusen-manifest.json`
+         | are ever removed, and only for the surfaces running now, so
+         | `--only=openapi` never touches the HTML and anything else in the
+         | directory is left alone. Turn it off if two builds share one
+         | output directory.
+         */
+        'prune' => true,
+
+        /*
          | Enabled emitters. Drop any you do not want; each is independent.
          */
         'emitters' => [

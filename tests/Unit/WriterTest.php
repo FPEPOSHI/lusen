@@ -42,3 +42,34 @@ it('refuses to write outside the output root', function (): void {
     expect(fn () => (new Writer($this->root))->write(new EmittedFile('../escaped.txt', 'no')))
         ->toThrow(RuntimeException::class, 'Refusing to write outside');
 });
+
+it('takes back a file and the directory it emptied', function (): void {
+    $writer = new Writer($this->root);
+    $writer->write(new EmittedFile('endpoints/orders-index.html', '<p>gone soon</p>'));
+    $writer->write(new EmittedFile('index.html', '<p>stays</p>'));
+
+    expect($writer->delete('endpoints/orders-index.html'))->toBeTrue()
+        // A renamed group otherwise leaves a directory containing nothing.
+        ->and(is_dir($this->root.'/endpoints'))->toBeFalse()
+        // Never the output root itself, whatever it empties.
+        ->and(is_dir($this->root))->toBeTrue();
+});
+
+it('leaves a directory that still holds something', function (): void {
+    $writer = new Writer($this->root);
+    $writer->write(new EmittedFile('endpoints/a.html', 'a'));
+    $writer->write(new EmittedFile('endpoints/b.html', 'b'));
+
+    $writer->delete('endpoints/a.html');
+
+    expect($this->root.'/endpoints/b.html')->toBeFile();
+});
+
+it('reports deleting a file that is not there as nothing done', function (): void {
+    expect((new Writer($this->root))->delete('endpoints/never-written.html'))->toBeFalse();
+});
+
+it('refuses to delete outside the output directory', function (): void {
+    expect(fn () => (new Writer($this->root))->delete('../escaped.txt'))
+        ->toThrow(RuntimeException::class);
+});
