@@ -7,6 +7,7 @@ namespace Lusen\Extract;
 use Lusen\Collect\RouteCandidate;
 use Lusen\Extract\Contracts\Extractor;
 use Lusen\Extract\Rules\FormRequestReader;
+use Lusen\Extract\Rules\RequestInputReader;
 use Lusen\Extract\Rules\RuleTree;
 use Lusen\Ir\Endpoint;
 use Lusen\Ir\Enums\ParameterLocation;
@@ -33,7 +34,7 @@ final readonly class FormRequestExtractor implements Extractor
         $request = $this->findRequestClass($candidate);
 
         if ($request === null) {
-            return $endpoint;
+            return $this->fromReads($endpoint, $candidate);
         }
 
         // Noted before anything is read out of it, and kept even when nothing
@@ -70,6 +71,38 @@ final readonly class FormRequestExtractor implements Extractor
         return $endpoint->withParameters(
             $this->merge($endpoint->parameters, RuleTree::toParameters($rules, $location)),
         );
+    }
+
+    /**
+     * What an action on a plain `Request` reads out of it.
+     *
+     * Only where there is no FormRequest. An action that type-hints one has
+     * stated its input, and the rules are the contract; a read inside such an
+     * action is the code using a field it has already validated, and adding
+     * rows for those would document the same body twice - the second time
+     * without the types, the constraints or the required flags that make the
+     * first one worth reading.
+     */
+    private function fromReads(Endpoint $endpoint, RouteCandidate $candidate): Endpoint
+    {
+        if ($candidate->controller === null || $candidate->action === null) {
+            return $endpoint;
+        }
+
+        $reads = RequestInputReader::read(
+            $candidate->controller,
+            $candidate->action,
+            $endpoint->method->hasBody() ? ParameterLocation::Body : ParameterLocation::Query,
+        );
+
+        foreach ($reads as $location => $rules) {
+            $endpoint = $endpoint->withParameters($this->merge(
+                $endpoint->parameters,
+                RuleTree::toParameters($rules, ParameterLocation::from($location)),
+            ));
+        }
+
+        return $endpoint;
     }
 
     /**

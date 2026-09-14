@@ -216,6 +216,26 @@ runnable cURL example whose values satisfy those rules. Lusen reads `rules()` by
 parsing it, never by instantiating the request, so a docs build works in CI with
 no `.env` and no database.
 
+**An action with no FormRequest documents what it reads.** Plenty of controllers
+take `Request $request` and pull out what they need, and those endpoints used to
+show no input at all:
+
+```php
+public function search(Request $request)
+{
+    $request->input('q');
+    $request->integer('page');
+    $request->input('per_page', 25);
+    $request->enum('status', OrderStatus::class);
+}
+```
+
+becomes four query parameters: `page` an integer, `per_page` an integer whose
+example is 25, `status` an enum listing the cases. Nothing is marked required —
+reading a field says the action uses it, not that a caller has to send it — and
+only calls on the action's own request count, so a `$collection->get('key')` is
+never mistaken for a query parameter.
+
 **Responses come from your API resources.** A `JsonResource`'s `toArray()` is a
 precise statement of the response shape, so Lusen reads it — following nested
 resources and collections, applying Laravel's `data` wrapper, and adding

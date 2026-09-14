@@ -99,6 +99,24 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **An action with no FormRequest now documents what it reads.** A controller
+  that takes `Request $request` and pulls out what it needs - which is most of
+  them, in an application that never adopted FormRequests - documented no
+  input at all: not a thinner body, no body, while the next line of the
+  controller read three fields out of the request.
+
+  `$request->input('per_page', 25)` is an integer whose example is 25, because
+  a default is the one value of a field the author has actually shown anybody;
+  `integer()`, `boolean()`, `string()`, `date()` and `float()` say what they
+  return; `enum('status', Status::class)` lists the enum's cases; a dotted name
+  nests exactly as the rule of the same name would. Nothing is ever marked
+  required, since reading a field says the action uses it and never that a
+  caller has to send it. Only calls on the action's own request parameter or
+  the `request()` helper count - `get()` and `query()` are two of the most
+  common method names in PHP, and a `$collection->get('key')` must not become
+  a query parameter. An action that does type-hint a FormRequest is left to
+  its rules, which are the contract.
+
 - **A 401 on every authenticated endpoint** that does not document one, with
   Laravel's `{"message": "Unauthenticated."}` as the example.
   `responses.unauthenticated` carries the body, or `false` to leave it out.
