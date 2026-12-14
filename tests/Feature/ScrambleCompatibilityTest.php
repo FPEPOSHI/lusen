@@ -13,8 +13,12 @@ use Lusen\Ir\Enums\ParameterLocation;
 use Lusen\Ir\Enums\SchemaType;
 use Lusen\Ir\Parameter;
 use Lusen\SpecBuilder;
+use Lusen\Support\Ast;
 use Lusen\Tests\Fixtures\PlainController;
+use Lusen\Tests\Fixtures\ScrambledBaseController;
+use Lusen\Tests\Fixtures\ScrambledChildController;
 use Lusen\Tests\Fixtures\ScrambledController;
+use Lusen\Tests\Fixtures\ScrambledHiddenController;
 
 function scrambledSpec(): ApiSpec
 {
@@ -38,6 +42,7 @@ beforeEach(function (): void {
     Route::get('api/clients/ours', [ScrambledController::class, 'ours'])->name('clients.ours');
     Route::post('api/clients/{id}/refuse', [ScrambledController::class, 'refuse'])->name('clients.refuse');
     Route::get('api/clients/{id}/file', [ScrambledController::class, 'download'])->name('clients.download');
+    Route::post('api/clients/{id}/merge', [ScrambledController::class, 'merge'])->name('clients.merge');
 });
 
 it('reads attributes whose class is not installed at all', function (): void {
@@ -206,4 +211,42 @@ it('ignores them all when the application says so', function (): void {
     config()->set('lusen.attributes.read_external', false);
 
     expect(scrambledSpec()->endpoint('clients.index')?->group)->not->toBe('Klienti');
+});
+
+it('leaves out an action Scramble was told to exclude', function (): void {
+    $spec = scrambledSpec();
+
+    expect($spec->endpoint('clients.merge'))->toBeNull()
+        ->and($spec->endpoint('clients.refuse'))->not->toBeNull();
+});
+
+it('leaves out every route of a controller Scramble was told to exclude, inherited actions included', function (): void {
+    // The attribute sits on the route's controller and every action is
+    // declared on its parent, so reading the declaring class would miss it.
+    Route::get('api/notes', [ScrambledBaseController::class, 'index'])->name('notes.index');
+    Route::get('api/drafts', [ScrambledHiddenController::class, 'index'])->name('drafts.index');
+    Route::get('api/drafts/{id}', [ScrambledHiddenController::class, 'show'])->name('drafts.show');
+
+    $spec = scrambledSpec();
+
+    expect($spec->endpoint('drafts.index'))->toBeNull()
+        ->and($spec->endpoint('drafts.show'))->toBeNull()
+        ->and($spec->endpoint('notes.index'))->not->toBeNull();
+});
+
+it('counts the route\'s controller as read, so hiding it later invalidates the cache', function (): void {
+    // The action lives in the parent's file, but the exclusion is read off the
+    // child's. Were that file not among the dependencies, adding the
+    // attribute would leave a warm build serving the endpoint it just hid.
+    Route::get('api/copies', [ScrambledChildController::class, 'index'])->name('copies.index');
+
+    $sourceFiles = scrambledSpec()->endpoint('copies.index')->sourceFiles ?? [];
+
+    expect($sourceFiles)->toContain(Ast::fileFor(ScrambledChildController::class));
+});
+
+it('documents excluded routes when other tools\' attributes are switched off', function (): void {
+    config()->set('lusen.attributes.read_external', false);
+
+    expect(scrambledSpec()->endpoint('clients.merge'))->not->toBeNull();
 });

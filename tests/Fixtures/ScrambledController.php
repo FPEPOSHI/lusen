@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lusen\Tests\Fixtures;
 
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -61,4 +62,10 @@ final class ScrambledController
     #[ApiResponse(404, 'Gone.', type: '\Lusen\Tests\Fixtures\Schema\MoneyShape')]
     #[ApiResponse(200, 'Ours.', type: 'array{ok: true, items: list<string>}')]
     public function ours(): void {}
+
+    /**
+     * Merge two clients
+     */
+    #[ExcludeRouteFromDocs]
+    public function merge(): void {}
 }

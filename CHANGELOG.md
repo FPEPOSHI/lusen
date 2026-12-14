@@ -6,6 +6,16 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **Routes hidden from Scramble were published by Lusen.** Scramble's group,
+  response and parameter attributes were read, its exclusions were not, so a
+  controller marked `#[ExcludeAllRoutesFromDocs]` (a feature not yet live, a
+  surface not meant for integrators) appeared in full in the other
+  reference. `#[ExcludeAllRoutesFromDocs]` and `#[ExcludeRouteFromDocs]` now
+  drop the endpoint, like `#[Hidden]`. The class attribute is read off the
+  controller the route names rather than the class declaring the action, as
+  Scramble reads it, so a hidden subclass does not publish what it inherits.
+  `attributes.read_external => false` ignores them along with the rest.
+
 - **A `#[Response]` attribute that only described a status erased the body the
   `@response` docblock had given it.** The attribute replaced the response of
   that status wholesale, so `#[Response(status: 200, description: 'Refused

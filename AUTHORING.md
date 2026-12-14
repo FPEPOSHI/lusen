@@ -638,6 +638,11 @@ already ordered its groups for Scramble keeps that order here.
 2. `routes.exclude_names` in config — for routes you don't own
 3. `routes.exclude` URI patterns — for whole families
 
+Scramble's `#[ExcludeAllRoutesFromDocs]` on a controller and
+`#[ExcludeRouteFromDocs]` on an action hide the same routes here, so a route
+kept out of one reference stays out of both. The controller is the one the
+route names, so a hidden subclass hides the actions it inherits too.
+
 ```php
 'routes' => [
     'include' => ['api/*'],

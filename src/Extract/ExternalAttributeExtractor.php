@@ -45,6 +45,11 @@ use Throwable;
  * Responses go through the same decoder as Lusen's own `#[ApiResponse]`, so
  * identical declarations produce identical documentation. Runs before
  * AttributeExtractor, because Lusen's own attributes are the last word.
+ *
+ * Exclusions are honoured as well as descriptions. A route somebody hid from
+ * one reference must not turn up in the other: a team hides a route because
+ * it is not ready or not for integrators, and publishing it anyway is the one
+ * mistake a docs tool cannot take back.
  */
 final readonly class ExternalAttributeExtractor implements Extractor
 {
@@ -69,12 +74,17 @@ final readonly class ExternalAttributeExtractor implements Extractor
         private TypeReader $types = new TypeReader,
     ) {}
 
-    public function extract(Endpoint $endpoint, RouteCandidate $candidate): Endpoint
+    public function extract(Endpoint $endpoint, RouteCandidate $candidate): ?Endpoint
     {
-        $action = $this->reflectAction($candidate);
+        $controller = $this->reflectController($candidate);
+        $action = $controller === null ? null : $this->reflectAction($controller, $candidate);
 
-        if ($action === null) {
+        if ($controller === null || $action === null) {
             return $endpoint;
+        }
+
+        if ($this->excluded($controller, $action)) {
+            return null;
         }
 
         $names = TypeNames::forClass($action->getDeclaringClass()->getName());
@@ -83,6 +93,23 @@ final readonly class ExternalAttributeExtractor implements Extractor
         $endpoint = $this->applyResponses($endpoint, $action, $names);
 
         return $this->applyParameters($endpoint, $action, $names);
+    }
+
+    /**
+     * Scramble's `#[ExcludeAllRoutesFromDocs]` on the controller, or
+     * `#[ExcludeRouteFromDocs]` on the action.
+     *
+     * The controller is the route's, not the class that declares the action:
+     * a subclass that reuses its parent's actions under new routes and is
+     * hidden on its own would otherwise publish every action it inherited.
+     * That is also how Scramble reads it, so the two references agree.
+     *
+     * @param  ReflectionClass<object>  $controller
+     */
+    private function excluded(ReflectionClass $controller, ReflectionMethod $action): bool
+    {
+        return $this->attributes($controller, 'ExcludeAllRoutesFromDocs') !== []
+            || $this->attributes($action, 'ExcludeRouteFromDocs') !== [];
     }
 
     /**
@@ -344,16 +371,27 @@ final readonly class ExternalAttributeExtractor implements Extractor
         return is_int($value) ? $value : null;
     }
 
-    private function reflectAction(RouteCandidate $candidate): ?ReflectionMethod
+    /**
+     * @return ReflectionClass<object>|null
+     */
+    private function reflectController(RouteCandidate $candidate): ?ReflectionClass
     {
-        if ($candidate->controller === null
-            || $candidate->action === null
-            || ! class_exists($candidate->controller)) {
+        if ($candidate->controller === null || ! class_exists($candidate->controller)) {
             return null;
         }
 
-        $class = new ReflectionClass($candidate->controller);
+        return new ReflectionClass($candidate->controller);
+    }
 
-        return $class->hasMethod($candidate->action) ? $class->getMethod($candidate->action) : null;
+    /**
+     * @param  ReflectionClass<object>  $controller
+     */
+    private function reflectAction(ReflectionClass $controller, RouteCandidate $candidate): ?ReflectionMethod
+    {
+        if ($candidate->action === null || ! $controller->hasMethod($candidate->action)) {
+            return null;
+        }
+
+        return $controller->getMethod($candidate->action);
     }
 }
