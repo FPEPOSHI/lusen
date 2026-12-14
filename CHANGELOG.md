@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## 0.7.3 — 2026-12-14
+
 ### Fixed
 
 - **Routes hidden from Scramble were published by Lusen.** Scramble's group,
@@ -15,6 +17,10 @@ All notable changes to this project are documented here.
   controller the route names rather than the class declaring the action, as
   Scramble reads it, so a hidden subclass does not publish what it inherits.
   `attributes.read_external => false` ignores them along with the rest.
+
+## 0.7.2 — 2026-09-14
+
+### Fixed
 
 - **A `#[Response]` attribute that only described a status erased the body the
   `@response` docblock had given it.** The attribute replaced the response of
